@@ -290,3 +290,126 @@ button.snum:hover:not(:disabled) { border-color: #90a4ae; transform: translateY(
   .sseq.long .snum { min-width: 54px; padding: 8px 6px; font-size: 1.6rem; }
 }
 @media (max-height: 700px) { .key, .key-ok { height: 46px; } }
+
+/* ---------- Slovní úlohy (samostatná trénovací linka) */
+.wstory { background: #fffdf5; border: 2px solid #ffe0a3; border-radius: 14px; padding: 12px 18px; margin: 10px 0 16px; }
+.wstory p { font-size: 1.35rem; line-height: 1.5; margin: 4px 0; }
+.wstory .wq { font-weight: 800; color: #1b5e20; margin-top: 8px; }
+.wans { display: flex; justify-content: center; align-items: center; gap: 10px; font-size: 1.5rem; font-weight: 700; margin: 6px 0; }
+.win { width: 130px; }
+.wunit { color: var(--muted); min-width: 2ch; }
+.wsol { margin: 10px 0 4px; display: flex; flex-direction: column; gap: 6px; font-size: 1.08rem; }
+.wstep { display: inline-block; background: #e3f2fd; color: #0d47a1; font-weight: 800; border-radius: 10px; padding: 2px 10px; margin: 2px 4px 2px 0; font-variant-numeric: tabular-nums; }
+.wmini { margin: 6px 0 2px; font-size: .98rem; }
+@media (max-width: 640px) { .wstory p { font-size: 1.15rem; } .wstory { padding: 10px 12px; } .win { width: 110px; } }
+/* Slovní úlohy – úpravy po testování */
+.task #fb .fb { margin: 14px 0 0; }
+@media (max-width: 640px) { .barw { min-width: 50px; } table.stats th, table.stats td { padding: 6px 4px; } }
+
+/* ---------- Předškoláci (velké obrázky, velké cíle pro ťuknutí) */
+.big.pre { border-color: #f8bbd0; background: #fff8fb; }
+.levels.two { grid-template-columns: repeat(2, 1fr); }
+.pplay { font-size: 1.4rem; padding: 14px 34px; }
+.pbar { gap: 10px; }
+.pstars { font-size: 1.4rem; font-weight: 800; }
+.pprog { display: flex; gap: 6px; flex-wrap: wrap; }
+.pdot { width: 16px; height: 16px; border-radius: 50%; background: #e0e6ec; display: inline-block; }
+.pdot.on { background: var(--primary); }
+.pdot.cur { outline: 3px solid var(--accent); outline-offset: 1px; }
+.pcard { text-align: center; }
+.pask { display: flex; align-items: center; justify-content: center; gap: 12px; }
+.speak.big { margin: 0; width: 56px; height: 56px; font-size: 1.7rem; flex: none; }
+.pprompt { font-size: 1.6rem; margin: 10px 0; line-height: 1.25; }
+.pe { font-size: 64px; line-height: 1.1; display: inline-block; font-family: "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif; }
+.pshadow { filter: brightness(0); opacity: .85; }
+.pempty { opacity: .5; filter: grayscale(1); }
+.ptarget { display: inline-flex; padding: 12px 22px; border: 3px dashed #b0bec5; border-radius: 18px; background: #fff; }
+.ptarget .pe { font-size: 84px; }
+.ptarget .psvg { width: 130px; height: 130px; }
+.prow { display: flex; flex-wrap: wrap; gap: 6px 10px; justify-content: center; align-items: center; }
+.prow .pe { font-size: 54px; }
+.pq { font-size: 54px; font-weight: 800; color: var(--accent); min-width: 60px; border: 3px dashed var(--accent); border-radius: 14px; line-height: 1.1; padding: 0 8px; }
+.parrow { font-size: 34px; color: var(--muted); }
+.pscatter { display: grid; grid-template-columns: repeat(4, 74px); grid-template-rows: repeat(3, 74px); gap: 4px; padding: 10px; background: #fff; border: 2px solid var(--line); border-radius: 18px; }
+.pcell { display: flex; align-items: center; justify-content: center; }
+.pcell .pe { font-size: 52px; }
+.pcell:nth-child(odd) .pe { transform: rotate(-8deg); }
+.pcell:nth-child(3n) .pe { transform: rotate(6deg); }
+.pshelf { display: flex; flex-direction: column; gap: 0; border-left: 6px solid #a1887f; border-right: 6px solid #a1887f; padding: 0 14px; background: #fff; }
+.pshelf .pslot { border-bottom: 6px solid #a1887f; padding: 4px 18px; }
+.prow3 { display: flex; gap: 22px; padding: 10px 18px; border-bottom: 6px solid #a1887f; background: #fff; }
+.pgrid2 { display: grid; grid-template-columns: repeat(2, 104px); grid-template-rows: repeat(2, 104px); border: 4px solid #a1887f; border-radius: 10px; background: #fff; }
+.pgrid2 .pslot { display: flex; align-items: center; justify-content: center; border: 2px solid #d7ccc8; }
+.ptwo { display: flex; gap: 18px; justify-content: center; flex-wrap: wrap; }
+.pbox { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; align-content: center; width: 230px; min-height: 120px; padding: 8px; background: #fff; border: 3px solid var(--line); border-radius: 16px; }
+.pbox .pe { font-size: 40px; }
+.popts { display: grid; gap: 14px; margin: 6px auto 4px; max-width: 760px; }
+.popts.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.popts.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.popts.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.opt.popt { min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 20px; padding: 10px; touch-action: manipulation; }
+.popt .pe { font-size: 70px; }
+.popt .psvg { width: 100px; height: 100px; }
+.popt .pbox { width: 100%; border: 0; background: transparent; min-height: 100px; }
+.pwide .opt.popt { min-height: 150px; }
+.pd { font-size: 3.4rem; font-weight: 800; line-height: 1; color: #263238; }
+.pdots { font-size: 1.1rem; color: #e57373; letter-spacing: 2px; word-break: break-all; max-width: 90px; line-height: 1.1; }
+.pclap { font-size: 40px; line-height: 1.15; max-width: 170px; }
+.opt.popt.wrong { opacity: .45; filter: grayscale(.8); }
+.opt.popt.right { box-shadow: 0 0 0 5px #a5d6a7; }
+.phint { animation: pwiggle 1.2s ease-in-out infinite; border-color: var(--accent); box-shadow: 0 0 0 5px var(--accent); }
+.pshake { animation: pshake .4s; }
+@keyframes pwiggle { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-4deg); } 75% { transform: rotate(4deg); } }
+@keyframes pshake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-8px); } 75% { transform: translateX(8px); } }
+@media (prefers-reduced-motion: reduce) { .phint, .pshake { animation: none; } .phint { box-shadow: 0 0 0 5px var(--accent); } }
+.pdone { margin-top: 14px; }
+.pyay { font-size: 2rem; font-weight: 800; color: var(--primary); }
+.pdone p { font-size: 1.2rem; margin: 6px 0 10px; }
+.pbigstars { font-size: 2.2rem; letter-spacing: 4px; color: #f9a825; margin: 0; word-break: break-all; }
+@media (max-width: 640px) {
+  .pprompt { font-size: 1.3rem; }
+  .speak.big { width: 48px; height: 48px; font-size: 1.4rem; }
+  .pe { font-size: 52px; }
+  .popts { gap: 8px; }
+  .popts.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .opt.popt { min-height: 100px; }
+  .popt .pe { font-size: 58px; }
+  .pscatter { grid-template-columns: repeat(4, 62px); grid-template-rows: repeat(3, 62px); }
+  .pcell .pe { font-size: 44px; }
+  .prow .pe, .pq { font-size: 42px; }
+  .pbox { width: 150px; min-height: 96px; }
+  .pbox .pe { font-size: 30px; }
+  .popt .pbox .pe { font-size: 32px; }
+  .ptarget .pe { font-size: 70px; }
+  .pgrid2 { grid-template-columns: repeat(2, 88px); grid-template-rows: repeat(2, 88px); }
+  .pd { font-size: 2.8rem; }
+}
+@media (max-width: 380px) {
+  .popts.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .popt .pe { font-size: 48px; }
+  .pscatter { grid-template-columns: repeat(4, 56px); grid-template-rows: repeat(3, 56px); }
+}
+.poff { filter: grayscale(1); opacity: .3; }
+
+/* Předškoláci – úpravy po testování */
+.pcard button, .pbar button, .pplay { touch-action: manipulation; }
+.pbar { flex-wrap: nowrap; }
+.plook { display: inline-flex; flex-direction: column; align-items: center; padding: 10px 36px; line-height: 1.1; }
+.plook .pthumb { font-size: 2.6rem; }
+.plook small { font-size: .95rem; }
+.prows { flex-direction: column; align-items: stretch; gap: 8px; width: max-content; max-width: 100%; margin: 0 auto; }
+.prows .prowbox { width: auto; min-height: 0; flex-wrap: nowrap; justify-content: flex-start; min-width: 200px; }
+.ptrain { margin: 4px 2px; }
+@media (max-width: 640px) {
+  body.pre-mode .top nav { display: none; }
+  .pbar { padding: 8px 10px; gap: 8px; }
+  .pprog { gap: 4px; flex-wrap: nowrap; }
+  .pdot { width: 12px; height: 12px; }
+  .pstars { font-size: 1.15rem; }
+  .pclap { font-size: 34px; }
+  .pbigstars { font-size: 1.7rem; letter-spacing: 2px; }
+  .prows .pe { font-size: 28px; }
+  .prows .prowbox { min-width: 0; padding: 4px 8px; }
+  .ptarget .psvg { width: 104px; height: 104px; }
+  .pscatter { padding: 6px; }
+}

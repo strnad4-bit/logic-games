@@ -107,6 +107,8 @@
           <button class="big" data-act="startTest" data-id="a2"><span>⏱️</span><b>Test jako A2</b><small>2. třída · 25 úloh · 20 min</small></button>
           <button class="big" data-act="startTest" data-id="a"><span>🏆</span><b>Test jako A</b><small>3.–5. třída · 25 úloh · 30 min</small></button>
           <button class="big series" data-go="seriesSetup"><span>🔢</span><b>Řady</b><small>číselné řady podle učiva 2. a 3. třídy</small></button>
+          <button class="big series" data-go="wordSetup"><span>📖</span><b>Slovní úlohy</b><small>úlohy z příběhů podle učiva 2. a 3. třídy</small></button>
+          <button class="big pre" data-go="preSetup"><span>🧸</span><b>Předškoláci</b><small>hravé obrázkové úlohy pro děti 5–6 let</small></button>
         </div>
         ${last ? `<p class="last">Poslední test: <b>${esc(last.name)}</b> – ${last.correct} z ${last.n} správně (${last.points} z ${last.max} bodů), ${new Date(last.date).toLocaleDateString('cs-CZ')}.</p>` : ''}
       </section>
@@ -397,7 +399,7 @@
     backResults() { V.results(); },
     example(el) { showExample(el.dataset.id, el.dataset.l ? +el.dataset.l : undefined); },
     closeModal() { closeModal(); },
-    resetStats() { if (confirm('Opravdu smazat všechny výsledky a statistiky?')) { store.byType = {}; store.tests = []; store.series = { byRule: {}, runs: [] }; save(); V.stats(); } },
+    resetStats() { if (confirm('Opravdu smazat všechny výsledky a statistiky?')) { store.byType = {}; store.tests = []; store.series = { byRule: {}, runs: [] }; store.word = { byTpl: {}, runs: [] }; store.pre = { byType: {}, runs: [] }; save(); V.stats(); } },
   };
   function closeModal() { const m = document.getElementById('modal'); if (m) m.className = ''; modalTask = null; }
   function currentTask() {

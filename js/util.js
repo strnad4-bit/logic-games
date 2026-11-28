@@ -41,11 +41,19 @@ LO.numOpt = x => ({ key: 'n' + x, html: `<span class="num">${x}</span>`, sort: x
 // zvolíme, kolik jich bude menších a kolik větších než správné číslo – správná
 // odpověď tak není pořád uprostřed. Nejdřív "chytáky" (extra), pak nejbližší čísla.
 // opts.max (nepovinné) = horní hranice oboru, např. 100 ve 2. třídě – nad ni žádná možnost nesmí jít.
+// opts.must (nepovinné) = "chytáky", které mezi možnostmi být musí (typické chyby dětí).
 LO.numberDistractors = function (rng, correct, opts = {}) {
   const min = opts.min ?? 0, max = opts.max ?? Infinity;
+  const ok = x => Number.isInteger(x) && x >= min && x <= max && x !== correct;
+  const must = [...new Set((opts.must || []).filter(ok))].slice(0, 7);
+  const mb = must.filter(x => x < correct).length, ma = must.length - mb;
   const canBelow = Math.max(0, Math.min(7, correct - min)), canAbove = Math.max(0, Math.min(7, max - correct));
-  const below = rng.int(Math.min(canBelow, Math.max(0, 7 - canAbove)), canBelow);
-  const extras = (opts.extra || []).filter(x => Number.isInteger(x) && x >= min && x <= max && x !== correct);
+  let lo = Math.min(canBelow, Math.max(0, 7 - canAbove)), hi = canBelow;
+  // počet menších možností zvolit tak, aby se vešly všechny povinné chytáky
+  const lo2 = Math.max(lo, mb), hi2 = Math.min(hi, 7 - ma);
+  if (lo2 <= hi2) { lo = lo2; hi = hi2; }
+  const below = rng.int(lo, hi);
+  const extras = [...must, ...(opts.extra || []).filter(ok)];
   const side = (sign, k) => {
     const out = [], seen = new Set();
     const add = x => { if (out.length < k && !seen.has(x)) { seen.add(x); out.push(x); } };

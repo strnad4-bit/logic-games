@@ -19,7 +19,7 @@
       if (!m || !isObj(v) || !Number.isFinite(v.ok) || !Number.isFinite(v.total) || !SR.RULES.some(r => r.id === m[2])) delete st.series.byRule[k];
     });
     if (!Array.isArray(st.series.runs)) st.series.runs = [];
-    st.series.runs = st.series.runs.filter(x => isObj(x) && Number.isFinite(x.ok) && Number.isFinite(x.n));
+    st.series.runs = st.series.runs.filter(x => isObj(x) && Number.isFinite(x.ok) && Number.isFinite(x.n) && Number.isFinite(Date.parse(x.date)));
   })();
   const sst = () => { const st = app.store(); if (!isObj(st.series)) st.series = { byRule: {}, runs: [] }; return st.series; };
   const prefs = () => {
@@ -260,7 +260,7 @@
 
   // psaní do políček
   document.addEventListener('input', e => {
-    if (!e.target.matches || !e.target.matches('#app .sin')) return;
+    if (!e.target.matches || !e.target.matches('#app .sin') || app.getS().mode !== 'series') return; // jen pole řad, ne slovních úloh
     const S = app.getS();
     const v = e.target.value.replace(/\D/g, '').slice(0, 4);
     if (v !== e.target.value) e.target.value = v;
@@ -268,13 +268,13 @@
     e.target.classList.remove('bad');
   });
   document.addEventListener('focusin', e => {
-    if (!e.target.matches || !e.target.matches('#app .sin')) return;
+    if (!e.target.matches || !e.target.matches('#app .sin') || app.getS().mode !== 'series') return; // jen pole řad, ne slovních úloh
     const S = app.getS(); S.active = +e.target.dataset.j;
     document.querySelectorAll('#app .sin').forEach(x => x.classList.toggle('act', x === e.target));
   });
   // na dotyku: ťuknutí na políčko jen vybere, kam se píše (políčko je readonly)
   document.addEventListener('click', e => {
-    if (!e.target.matches || !e.target.matches('#app .sin')) return;
+    if (!e.target.matches || !e.target.matches('#app .sin') || app.getS().mode !== 'series') return; // jen pole řad, ne slovních úloh
     const S = app.getS(); S.active = +e.target.dataset.j;
     document.querySelectorAll('#app .sin').forEach(x => x.classList.toggle('act', x === e.target));
   });
