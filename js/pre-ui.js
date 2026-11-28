@@ -12,7 +12,7 @@
     const st = app.store();
     if (!isObj(st.pre)) st.pre = {};
     if (!isObj(st.pre.byType)) st.pre.byType = {};
-    Object.keys(st.pre.byType).forEach(k => { const v = st.pre.byType[k], m = /^L([12]):(.+)$/.exec(k); if (!m || !isObj(v) || !Number.isFinite(v.ok) || !Number.isFinite(v.total) || !PR.TYPES.some(t => t.id === m[2])) delete st.pre.byType[k]; });
+    Object.keys(st.pre.byType).forEach(k => { const v = st.pre.byType[k], m = /^L([123]):(.+)$/.exec(k); if (!m || !isObj(v) || !Number.isFinite(v.ok) || !Number.isFinite(v.total) || !PR.TYPES.some(t => t.id === m[2])) delete st.pre.byType[k]; });
     if (!Array.isArray(st.pre.runs)) st.pre.runs = [];
     st.pre.runs = st.pre.runs.filter(x => isObj(x) && Number.isFinite(x.ok) && Number.isFinite(x.n) && Number.isFinite(Date.parse(x.date)));
   })();
@@ -21,7 +21,8 @@
     const p = app.store().prefs;
     if (!isObj(p.pre)) p.pre = {};
     const s = p.pre;
-    if (![1, 2].includes(s.level)) s.level = 1;
+    if (![1, 2, 3].includes(s.level)) s.level = 1;
+    if (typeof s.parent !== 'boolean') s.parent = false;
     if (!Array.isArray(s.topics)) s.topics = Object.keys(PR.TOPICS);
     s.topics = s.topics.filter(t => PR.TOPICS[t]);
     if (![5, 10].includes(s.len)) s.len = 5;
@@ -40,17 +41,20 @@
     $app.innerHTML = `
       <section class="card">
         <h1>🧸 Předškoláci</h1>
-        <p>Hravé úlohy pro děti 5–6 let před nástupem do 1. třídy: počítání, tvary, pozorné oči, bystré ouško, přemýšlení, paměť a svět kolem nás. Vychází z doporučení MŠMT <i>Desatero pro rodiče dětí předškolního věku</i>.</p>
-        <p class="muted">Dítě nemusí umět číst – zadání se čte nahlas a odpovídá se ťuknutím na obrázek. Při chybě to může zkusit znovu. Doporučená délka hraní je 10–15 minut.</p>
+        <p>Hravé úlohy pro děti 5–7 let před nástupem do 1. třídy i na jejím začátku: počítání, tvary, pozorné oči, bystré ouško, přemýšlení, paměť a svět kolem nás. Vychází z doporučení MŠMT <i>Desatero pro rodiče dětí předškolního věku</i>.</p>
+        <p class="muted">Dítě nemusí umět číst – zadání se čte nahlas a odpovídá se ťuknutím na obrázek. Při chybě to může zkusit znovu. Doporučená délka hraní je 10–15 minut. Obtížnost <b>Nejtěžší</b> přidává úlohy, jaké děti dostávají u zápisu do 1. třídy (rohy obrázku, levá a pravá ruka, prsty, kostky, kde žijí zvířata, paměť, hlásky, obdélník, zrcadlo), a k tomu jednoduché počítání z 1. třídy.</p>
         <div id="voiceNote"></div>
         <h3>Obtížnost</h3>
-        <div class="levels two">${[1, 2].map(L => `<button class="lvl ${p.level === L ? 'on' : ''}" data-act="pLevel" data-l="${L}"><b>${PR.LEVELS[L].name}</b><small>${PR.LEVELS[L].sub}</small></button>`).join('')}</div>
+        <div class="levels three">${[1, 2, 3].map(L => `<button class="lvl ${p.level === L ? 'on' : ''}" data-act="pLevel" data-l="${L}"><b>${PR.LEVELS[L].name}</b><small>${PR.LEVELS[L].sub}</small></button>`).join('')}</div>
         <h3>Co procvičovat <button class="link" data-act="pTopicsAll">vybrat vše</button> · <button class="link" data-act="pTopicsNone">zrušit výběr</button></h3>
         <div class="typechips">${Object.entries(PR.TOPICS).map(([id, t]) => chip('pTopic', id, p.topics.includes(id), `${t.icon} ${t.name}`)).join('')}</div>
         <h3>Kolik úloh</h3>
         <div class="typechips">${[5, 10].map(n => chip('pLen', n, p.len === n, n + ' úloh')).join('')}</div>
         <h3>Předčítání</h3>
         <div class="typechips"><button class="tchip ${p.read ? 'on' : ''}" data-act="pRead">${p.read ? '🔊 Číst zadání nahlas: zapnuto' : '🔇 Číst zadání nahlas: vypnuto'}</button></div>
+        <h3>Úlohy s rodičem</h3>
+        <div class="typechips"><button class="tchip ${p.parent ? 'on' : ''}" data-act="pParent">${p.parent ? '👨‍👧 Hláskování s rodičem: zapnuto' : '👨‍👧 Hláskování s rodičem: vypnuto'}</button></div>
+        <p class="muted small">Hlas v prohlížeči neumí vyslovit samotné hlásky (řekl by „pé, é, es“ místo „p, e, s“). Když je tato volba zapnutá, v obtížnosti Těžší a Nejtěžší se objeví úloha, ve které slovo řeknete po hláskách vy (p – e – s, ne názvy písmen) a dítě najde zvíře.</p>
         ${p.topics.length ? '' : '<p class="fb try">Vyberte aspoň jedno téma.</p>'}
         <div class="actions"><button class="btn primary big-btn pplay" data-act="pStart" ${p.topics.length ? '' : 'disabled'}>▶ Hrát!</button></div>
       </section>`;
@@ -62,7 +66,7 @@
   // ---------- HRA
   function start(over = {}) {
     const p = prefs();
-    const cfg = { level: over.level || p.level, topics: p.topics, typeId: over.typeId };
+    const cfg = { level: over.level || p.level, topics: p.topics, typeId: over.typeId, parent: p.parent };
     if (!cfg.typeId && !cfg.topics.length) { V.preSetup(); return; }
     app.setS({ mode: 'pre', cfg, len: over.len || p.len, i: 0, stars: 0, results: [], start: Date.now(), seen: new Set() });
     next();
@@ -88,7 +92,7 @@
     if (S.phase === 'look') {
       $app.innerHTML = `${head}
         <section class="task card pcard">
-          <div class="pask"><button class="speak big" data-act="speak" title="Přečíst znovu">🔊</button><h2 class="pprompt">${esc(t.memory.say)}</h2></div>
+          <div class="pask"><button class="speak big" data-act="speak" title="Přečíst znovu">🔊</button><h2 class="pprompt">${esc(t.memory.prompt || t.memory.say)}</h2></div>
           <div class="stimulus">${t.memory.stim}</div>
           <div class="actions"><button class="btn primary big-btn plook" data-act="pLooked" aria-label="Mám to, zapamatováno"><span class="pthumb">👍</span><small>Mám to!</small></button></div>
         </section>`;
@@ -104,7 +108,7 @@
     $app.innerHTML = `${head}
       <section class="task card pcard">
         <div class="pask"><button class="speak big" data-act="speak" title="Přečíst znovu">🔊</button><h2 class="pprompt">${esc(t.prompt)}</h2></div>
-        ${t.stim ? `<div class="stimulus">${S.done && t.memory ? t.memory.stim : t.stim}</div>` : ''}
+        ${S.done && t.reveal ? `<div class="stimulus">${t.reveal}</div>` : t.stim ? `<div class="stimulus">${t.stim}</div>` : ''}
         <div class="popts n${t.options.length} ${t.optClass || ''}">${opts}</div>
         ${S.done ? `<div class="pdone"><div class="pyay">${S.first ? '⭐' : '👍'} ${esc(S.praiseWord)}</div>${t.praise ? `<p>${esc(t.praise)}</p>` : ''}<button class="btn primary big-btn" data-act="pNext">${S.i >= S.len ? 'Hotovo 🎉' : 'Dál ➜'}</button></div>` : ''}
       </section>`;
@@ -135,6 +139,7 @@
     pTopicsNone() { prefs().topics = []; app.save(); V.preSetup(); },
     pLen(el) { prefs().len = +el.dataset.id; app.save(); V.preSetup(); },
     pRead() { const p = prefs(); p.read = !p.read; app.save(); V.preSetup(); },
+    pParent() { const p = prefs(); p.parent = !p.parent; app.save(); V.preSetup(); },
     pStart() { start(); },
     pType(el) { start({ typeId: el.dataset.id, level: +el.dataset.l || undefined, len: 5 }); },
     pAgain() { const S = app.getS(); start({ typeId: S.cfg.typeId, level: S.cfg.level, len: S.len }); },
@@ -175,6 +180,7 @@
       <section class="card result pcard">
         <div class="face">🎉</div>
         <h1>Hurá, všechny úlohy jsou hotové!</h1>
+        <p class="muted small">Obtížnost: ${PR.LEVELS[S.cfg.level] ? PR.LEVELS[S.cfg.level].name : ''}</p>
         <p class="pbigstars">${'⭐'.repeat(ok)}${'<span class="poff">⭐</span>'.repeat(n - ok)}</p>
         <p class="score">${ok ? `Hned napoprvé: <b>${ok}</b> ${hv(ok)} z ${n}.` : 'Příště zkus odpovědět hned napoprvé – dostaneš hvězdičku.'}</p>
         ${weak.length ? `<p class="muted">Pro rodiče – ještě potrénovat (spustí 5 úloh): ${weak.map(id => `<button class="btn ptrain" data-act="pType" data-id="${id}" data-l="${S.cfg.level}">▶ ${PR.TOPICS[PR.TYPES.find(x => x.id === id).topic].icon} ${esc(PR.TYPES.find(x => x.id === id).name)}</button>`).join(' ')}</p>` : ''}
@@ -191,7 +197,7 @@
   V.stats = function () {
     origStats();
     const b = pst().byType, rows = [];
-    for (const L of [1, 2]) for (const t of PR.TYPES) { const s = b[`L${L}:${t.id}`]; if (s && s.total) rows.push({ L, t, s }); }
+    for (const L of [1, 2, 3]) for (const t of PR.TYPES) { const s = b[`L${L}:${t.id}`]; if (s && s.total) rows.push({ L, t, s }); }
     const runs = pst().runs.slice(-10).reverse();
     const sec = document.createElement('section');
     sec.className = 'card';

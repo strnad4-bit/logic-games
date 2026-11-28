@@ -49,7 +49,7 @@ button { font: inherit; color: inherit; }
   border: 2px solid var(--line); background: #fff; border-radius: 12px; padding: 8px 16px;
   cursor: pointer; font-weight: 600;
 }
-.btn:hover:not(:disabled) { border-color: #9fb0c0; }
+@media (hover: hover) { .btn:hover:not(:disabled) { border-color: #9fb0c0; } }
 .btn:disabled { opacity: .4; cursor: default; }
 .btn.primary { background: var(--primary); border-color: var(--primary); color: var(--primary-ink); }
 .btn.primary:hover { background: #256a29; }
@@ -138,7 +138,7 @@ svg.scale { width: min(300px, 86vw); height: auto; margin: 2px 0; }
   background: #fff; border: 3px solid #cfd8dc; border-radius: 14px; padding: 10px; cursor: pointer;
   min-height: 64px; transition: border-color .12s, background .12s, transform .08s;
 }
-.opt:hover:not(:disabled) { border-color: #90a4ae; transform: translateY(-1px); }
+@media (hover: hover) { .opt:hover:not(:disabled) { border-color: #90a4ae; transform: translateY(-1px); } }
 .k-fig .opt { aspect-ratio: 1 / 1; }
 .opt svg { width: 100%; height: auto; max-width: 130px; }
 .opt .num { font-size: 2rem; font-weight: 800; }
@@ -413,3 +413,90 @@ button.snum:hover:not(:disabled) { border-color: #90a4ae; transform: translateY(
   .ptarget .psvg { width: 104px; height: 104px; }
   .pscatter { padding: 6px; }
 }
+
+/* Předškoláci – úroveň Nejtěžší a nové typy úloh */
+.small { font-size: .88rem; }
+.pscatter.p16 { grid-template-columns: repeat(4, 64px); grid-template-rows: repeat(4, 64px); }
+.pscatter.p16 .pcell .pe { font-size: 44px; }
+.pshapes { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; max-width: 420px; padding: 10px; background: #fff; border: 2px solid var(--line); border-radius: 18px; }
+.pshape .psvg { width: 70px; height: 70px; display: block; }
+.pgrid3 { display: grid; grid-template-columns: repeat(3, 92px); grid-template-rows: repeat(3, 92px); border: 4px solid #a1887f; border-radius: 10px; background: #fff; }
+.pgrid3 .pslot { display: flex; align-items: center; justify-content: center; border: 2px solid #d7ccc8; }
+.pgrid3 .pe { font-size: 54px; }
+.popt .pcorner { width: 86px; height: 86px; }
+.phands { display: flex; gap: 14px; justify-content: center; }
+.phand { width: 150px; height: 180px; }
+.ptarget .phand { width: 170px; height: 204px; }
+.pword { display: flex; flex-direction: column; align-items: center; font-size: 2.6rem; line-height: 1.1; }
+.pword b { font-size: 1.5rem; }
+.pdie { width: 84px; height: 84px; }
+.ppair { display: inline-flex; gap: 6px; }
+.ppair .pdie { width: 62px; height: 62px; }
+.ppair.big .pdie { width: 100px; height: 100px; }
+.pplus { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.pgrp { display: inline-flex; flex-wrap: wrap; max-width: 210px; justify-content: center; padding: 6px 8px; background: #fff; border: 3px solid var(--line); border-radius: 16px; }
+.pgrp .pe { font-size: 40px; }
+.pop { font-size: 2.6rem; font-weight: 800; color: var(--muted); }
+.pminus .pe { font-size: 44px; }
+.pcross { position: relative; opacity: .55; }
+.pcross::after { content: ''; position: absolute; left: -4px; right: -4px; top: 50%; height: 6px; background: #e53935; border-radius: 3px; transform: rotate(-35deg); }
+.pnum { min-width: 58px; padding: 2px 8px; border: 3px solid var(--line); border-radius: 14px; background: #fff; text-align: center; }
+.pqueue .pe { font-size: 50px; }
+.pstart { font-size: 30px; color: var(--primary); margin-right: 4px; }
+.pmirror { display: flex; align-items: center; gap: 12px; }
+.pmirror .psvg { width: 130px; height: 130px; }
+.pmline { width: 8px; height: 140px; border-radius: 4px; background: linear-gradient(90deg, #90caf9, #e3f2fd, #90caf9); box-shadow: 0 0 0 2px #64b5f6; }
+.pmirror .pq { min-width: 110px; height: 110px; display: inline-flex; align-items: center; justify-content: center; }
+.popt .ppieces { width: 150px; height: 75px; }
+@media (max-width: 640px) {
+  .pscatter.p16 { grid-template-columns: repeat(4, 56px); grid-template-rows: repeat(4, 56px); }
+  .pscatter.p16 .pcell .pe { font-size: 38px; }
+  .pshape .psvg { width: 54px; height: 54px; }
+  .pgrid3 { grid-template-columns: repeat(3, 76px); grid-template-rows: repeat(3, 76px); }
+  .pgrid3 .pe { font-size: 44px; }
+  .popt .pcorner { width: 70px; height: 70px; }
+  .phand { width: 120px; height: 144px; }
+  .ptarget .phand { width: 120px; height: 144px; }
+  .pdie { width: 66px; height: 66px; }
+  .ppair .pdie { width: 50px; height: 50px; }
+  .ppair.big .pdie { width: 84px; height: 84px; }
+  .pgrp .pe, .pminus .pe { font-size: 32px; }
+  .pqueue .pe { font-size: 40px; }
+  .pmirror .psvg { width: 104px; height: 104px; }
+  .pmline { height: 110px; }
+  .pmirror .pq { min-width: 80px; height: 90px; }
+  .popt .ppieces { width: 130px; height: 65px; }
+  .pword { font-size: 2.1rem; }
+}
+
+/* "Kde je jich stejně?" – řady pod sebou */
+.popts.pstack { grid-template-columns: 1fr; max-width: 520px; }
+.pstack .opt.popt { min-height: 0; padding: 6px 10px; align-items: flex-start; }
+.pstack .prowbox, .ptarget .prowbox { flex-wrap: nowrap; justify-content: flex-start; border: 0; background: transparent; min-height: 0; padding: 2px; width: auto; }
+.pstack .prowbox .pe, .ptarget .prowbox .pe { font-size: 34px; }
+.ptrow { padding: 6px 10px; max-width: 100%; }
+.pstack .prowbox, .ptarget .prowbox { gap: 0; }
+@media (max-width: 640px) { .pstack .prowbox .pe, .ptarget .prowbox .pe { font-size: 23px; } .pstack .opt.popt { padding: 6px; } }
+
+/* Předškoláci – Nejtěžší po testování */
+@media (max-width: 640px) {
+  .prows .pe { font-size: min(28px, calc((100vw - 64px) / 13.7)); }
+  .prows .prowbox { flex-wrap: nowrap; padding: 4px 6px; }
+  .pqueue .pe { font-size: 34px; } .pstart { font-size: 24px; }
+  .pseq { gap: 6px; } .pseq .pnum { min-width: 0; padding: 2px 6px; } .pseq .pd, .pseq .pq { font-size: 2.1rem; }
+  .pplus { flex-direction: column; gap: 4px; }
+  .levels.three { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .levels.three .lvl { padding: 10px 4px; }
+  .levels.three .lvl small { font-size: .72rem; }
+  .pcap .pe { font-size: 40px; }
+  .popt .phand { width: 80px; height: 96px; }
+}
+.pqueue { flex-wrap: nowrap; gap: 4px; }
+.pseq { flex-wrap: nowrap; }
+.ptarget.psolid { border-style: solid; border-color: #eceff1; }
+.ptarget.ptrow { display: flex; width: 100%; max-width: 520px; justify-content: flex-start; box-sizing: border-box; }
+.popt .phand { width: 100px; height: 120px; }
+.pcap { gap: 8px 14px; }
+.pfig { display: inline-flex; flex-direction: column; align-items: center; }
+.pfig small { font-size: .95rem; color: var(--muted); font-weight: 600; }
+.plisten { font-size: 90px; line-height: 1.1; }

@@ -1,12 +1,12 @@
 # Logický trénink
 
-Webová aplikace na procvičování logických úloh ve stylu **Logické olympiády** (Mensa ČR) pro žáky **2. a 3. třídy ZŠ** (kategorie A2 a A) a samostatný trénink **číselných řad** a **slovních úloh** podle učiva 2. a 3. třídy. Navíc obsahuje obrázkovou část **Předškoláci** pro děti 5–6 let před nástupem do 1. třídy.
+Webová aplikace na procvičování logických úloh ve stylu **Logické olympiády** (Mensa ČR) pro žáky **2. a 3. třídy ZŠ** (kategorie A2 a A) a samostatný trénink **číselných řad** a **slovních úloh** podle učiva 2. a 3. třídy. Navíc obsahuje obrázkovou část **Předškoláci** pro děti 5–7 let před nástupem do 1. třídy i na jejím začátku.
 
 - **Trénink** – úloha po úloze, ve třech obtížnostech, s vysvětlením a druhým pokusem.
 - **Zkušební test** – na čas jako základní kolo (A2: 25 úloh / 20 min, A: 25 úloh / 30 min).
 - **Řady** – číselné řady jako ve škole i v olympiádě (do 100 / do 1000), odpověď výběrem nebo psaním.
 - **Slovní úlohy** – úlohy z příběhů podle učiva 2. a 3. třídy (sčítání a odčítání, porovnávání, násobení a dělení, peníze, čas a kalendář, délka, váha a objem, úlohy na dva kroky i logické úlohy), s výpočtem krok za krokem a odpovědí celou větou; zadání si lze nechat přečíst nahlas.
-- **Předškoláci** – obrázkové úlohy pro děti, které ještě nečtou (počítání do 5 / do 10, tvary, vzory, pozorné oči, slabiky a hlásky, co sem nepatří, paměť, svět kolem nás). Zadání se čte nahlas, odpovídá se ťuknutím na obrázek a chybu jde opravit. Vychází z doporučení MŠMT *Desatero pro rodiče dětí předškolního věku*.
+- **Předškoláci** – obrázkové úlohy pro děti, které ještě nečtou (počítání do 5 / do 10, tvary, vzory, pozorné oči, slabiky a hlásky, co sem nepatří, paměť, svět kolem nás). Zadání se čte nahlas, odpovídá se ťuknutím na obrázek a chybu jde opravit. Vychází z doporučení MŠMT *Desatero pro rodiče dětí předškolního věku*. Obtížnost **Nejtěžší** přidává úlohy, jaké se objevují u zápisu do 1. třídy (rohy obrázku, levá a pravá ruka, prsty, kostky, zvířata, paměť, hlásky, obdélník, zrcadlo, skládání tvarů), a počítání z 1. třídy.
 - **Výsledky** – úspěšnost podle typů úloh a historie testů.
 
 Úlohy generuje počítač podle typů z oficiálních ukázek Logické olympiády a z běžných úloh pro děti. Nejde o ostrá zadání soutěže (ta se nezveřejňují). Oficiální ukázky: <https://www.logickaolympiada.cz/ukazky-uloh>
