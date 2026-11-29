@@ -12,7 +12,7 @@
     const st = app.store();
     if (!isObj(st.pre)) st.pre = {};
     if (!isObj(st.pre.byType)) st.pre.byType = {};
-    Object.keys(st.pre.byType).forEach(k => { const v = st.pre.byType[k], m = /^L([123]):(.+)$/.exec(k); if (!m || !isObj(v) || !Number.isFinite(v.ok) || !Number.isFinite(v.total) || !PR.TYPES.some(t => t.id === m[2])) delete st.pre.byType[k]; });
+    Object.keys(st.pre.byType).forEach(k => { const v = st.pre.byType[k], m = /^L([1234]):(.+)$/.exec(k); if (!m || !isObj(v) || !Number.isFinite(v.ok) || !Number.isFinite(v.total) || !PR.TYPES.some(t => t.id === m[2])) delete st.pre.byType[k]; });
     if (!Array.isArray(st.pre.runs)) st.pre.runs = [];
     st.pre.runs = st.pre.runs.filter(x => isObj(x) && Number.isFinite(x.ok) && Number.isFinite(x.n) && Number.isFinite(Date.parse(x.date)));
   })();
@@ -21,9 +21,10 @@
     const p = app.store().prefs;
     if (!isObj(p.pre)) p.pre = {};
     const s = p.pre;
-    if (![1, 2, 3].includes(s.level)) s.level = 1;
+    if (![1, 2, 3, 4].includes(s.level)) s.level = 1;
     if (typeof s.parent !== 'boolean') s.parent = false;
     if (!Array.isArray(s.topics)) s.topics = Object.keys(PR.TOPICS);
+    if (!s.v4) { if (!s.topics.includes('cteni')) s.topics.push('cteni'); s.v4 = true; } // nové téma Čtení zapnout i dřívějším uživatelům
     s.topics = s.topics.filter(t => PR.TOPICS[t]);
     if (![5, 10].includes(s.len)) s.len = 5;
     if (typeof s.read !== 'boolean') s.read = true;
@@ -42,21 +43,21 @@
       <section class="card">
         <h1>🧸 Předškoláci</h1>
         <p>Hravé úlohy pro děti 5–7 let před nástupem do 1. třídy i na jejím začátku: počítání, tvary, pozorné oči, bystré ouško, přemýšlení, paměť a svět kolem nás. Vychází z doporučení MŠMT <i>Desatero pro rodiče dětí předškolního věku</i>.</p>
-        <p class="muted">Dítě nemusí umět číst – zadání se čte nahlas a odpovídá se ťuknutím na obrázek. Při chybě to může zkusit znovu. Doporučená délka hraní je 10–15 minut. Obtížnost <b>Nejtěžší</b> přidává úlohy, jaké děti dostávají u zápisu do 1. třídy (rohy obrázku, levá a pravá ruka, prsty, kostky, kde žijí zvířata, paměť, hlásky, obdélník, zrcadlo), a k tomu jednoduché počítání z 1. třídy.</p>
+        <p class="muted">Dítě nemusí umět číst – zadání se čte nahlas a odpovídá se ťuknutím na obrázek (jen v obtížnosti 1. třída jsou úlohy, ve kterých dítě samo čte slova a krátké věty). Při chybě to může zkusit znovu. Doporučená délka hraní je 10–15 minut. Obtížnost <b>Nejtěžší</b> přidává úlohy, jaké děti dostávají u zápisu do 1. třídy (rohy obrázku, levá a pravá ruka, prsty, kostky, kde žijí zvířata, paměť, hlásky, obdélník, zrcadlo), a k tomu jednoduché počítání. Obtížnost <b>1. třída</b> procvičuje učivo 1. ročníku: počítání do 20, mince, hodiny, tělesa, čtení slov a vět, hlásky, dny v týdnu a obrázkové sudoku.</p>
         <div id="voiceNote"></div>
         <h3>Obtížnost</h3>
-        <div class="levels three">${[1, 2, 3].map(L => `<button class="lvl ${p.level === L ? 'on' : ''}" data-act="pLevel" data-l="${L}"><b>${PR.LEVELS[L].name}</b><small>${PR.LEVELS[L].sub}</small></button>`).join('')}</div>
+        <div class="levels four">${[1, 2, 3, 4].map(L => `<button class="lvl ${p.level === L ? 'on' : ''}" data-act="pLevel" data-l="${L}"><b>${PR.LEVELS[L].name}</b><small>${PR.LEVELS[L].sub}</small></button>`).join('')}</div>
         <h3>Co procvičovat <button class="link" data-act="pTopicsAll">vybrat vše</button> · <button class="link" data-act="pTopicsNone">zrušit výběr</button></h3>
-        <div class="typechips">${Object.entries(PR.TOPICS).map(([id, t]) => chip('pTopic', id, p.topics.includes(id), `${t.icon} ${t.name}`)).join('')}</div>
+        <div class="typechips">${Object.entries(PR.TOPICS).map(([id, t]) => id === 'cteni' && p.level < 4 ? `<button class="tchip" disabled title="Jen v obtížnosti 1. třída">${t.icon} ${t.name}</button>` : chip('pTopic', id, p.topics.includes(id), `${t.icon} ${t.name}`)).join('')}</div>
         <h3>Kolik úloh</h3>
         <div class="typechips">${[5, 10].map(n => chip('pLen', n, p.len === n, n + ' úloh')).join('')}</div>
         <h3>Předčítání</h3>
         <div class="typechips"><button class="tchip ${p.read ? 'on' : ''}" data-act="pRead">${p.read ? '🔊 Číst zadání nahlas: zapnuto' : '🔇 Číst zadání nahlas: vypnuto'}</button></div>
         <h3>Úlohy s rodičem</h3>
         <div class="typechips"><button class="tchip ${p.parent ? 'on' : ''}" data-act="pParent">${p.parent ? '👨‍👧 Hláskování s rodičem: zapnuto' : '👨‍👧 Hláskování s rodičem: vypnuto'}</button></div>
-        <p class="muted small">Hlas v prohlížeči neumí vyslovit samotné hlásky (řekl by „pé, é, es“ místo „p, e, s“). Když je tato volba zapnutá, v obtížnosti Těžší a Nejtěžší se objeví úloha, ve které slovo řeknete po hláskách vy (p – e – s, ne názvy písmen) a dítě najde zvíře.</p>
-        ${p.topics.length ? '' : '<p class="fb try">Vyberte aspoň jedno téma.</p>'}
-        <div class="actions"><button class="btn primary big-btn pplay" data-act="pStart" ${p.topics.length ? '' : 'disabled'}>▶ Hrát!</button></div>
+        <p class="muted small">Hlas v prohlížeči neumí vyslovit samotné hlásky (řekl by „pé, é, es“ místo „p, e, s“). Když je tato volba zapnutá, v obtížnosti Těžší, Nejtěžší a 1. třída se objeví úloha, ve které slovo řeknete po hláskách vy (p – e – s, ne názvy písmen) a dítě najde zvíře.</p>
+        ${p.topics.some(k => k !== 'cteni' || p.level === 4) ? '' : '<p class="fb try">Vyberte aspoň jedno téma.</p>'}
+        <div class="actions"><button class="btn primary big-btn pplay" data-act="pStart" ${p.topics.some(k => k !== 'cteni' || p.level === 4) ? '' : 'disabled'}>▶ Hrát!</button></div>
       </section>`;
     // seznam hlasů se v Chrome/Edge načítá se zpožděním – upozornění ukážeme až po chvíli a při změně ho zase schováme
     const note = () => { const el = document.getElementById('voiceNote'); if (el) el.innerHTML = hasCzechVoice() ? '' : '<p class="fb try">Tento prohlížeč nenabídl český hlas, takže předčítání nemusí fungovat. Zadání je vždy napsané nahoře – přečtěte ho dítěti. (Český hlas obvykle mají Edge a Chrome ve Windows a na Androidu.)</p>'; };
@@ -197,7 +198,7 @@
   V.stats = function () {
     origStats();
     const b = pst().byType, rows = [];
-    for (const L of [1, 2, 3]) for (const t of PR.TYPES) { const s = b[`L${L}:${t.id}`]; if (s && s.total) rows.push({ L, t, s }); }
+    for (const L of [1, 2, 3, 4]) for (const t of PR.TYPES) { const s = b[`L${L}:${t.id}`]; if (s && s.total) rows.push({ L, t, s }); }
     const runs = pst().runs.slice(-10).reverse();
     const sec = document.createElement('section');
     sec.className = 'card';

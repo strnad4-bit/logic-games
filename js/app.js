@@ -108,7 +108,7 @@
           <button class="big" data-act="startTest" data-id="a"><span>🏆</span><b>Test jako A</b><small>3.–5. třída · 25 úloh · 30 min</small></button>
           <button class="big series" data-go="seriesSetup"><span>🔢</span><b>Řady</b><small>číselné řady podle učiva 2. a 3. třídy</small></button>
           <button class="big series" data-go="wordSetup"><span>📖</span><b>Slovní úlohy</b><small>úlohy z příběhů podle učiva 2. a 3. třídy</small></button>
-          <button class="big pre" data-go="preSetup"><span>🧸</span><b>Předškoláci</b><small>obrázkové úlohy pro děti 5–7 let, i jako u zápisu do 1. třídy</small></button>
+          <button class="big pre" data-go="preSetup"><span>🧸</span><b>Předškoláci</b><small>obrázkové úlohy pro děti 5–7 let: před zápisem i v 1. třídě</small></button>
         </div>
         ${last ? `<p class="last">Poslední test: <b>${esc(last.name)}</b> – ${last.correct} z ${last.n} správně (${last.points} z ${last.max} bodů), ${new Date(last.date).toLocaleDateString('cs-CZ')}.</p>` : ''}
       </section>

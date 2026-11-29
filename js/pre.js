@@ -7,6 +7,8 @@
 // Dítě ještě nečte: vše je obrázkové, zadání se čte nahlas, 3 (lehčí) nebo 4 (těžší) možnosti.
 // Úroveň 3 "Nejtěžší": šikovní předškoláci a začátek 1. třídy – úlohy jako u zápisu / přijímacího pohovoru
 // (rohy obrázku, levá a pravá ruka, prsty, kostky, zvířata podle místa, paměť, hlásky, obdélník, zrcadlo, skládání).
+// Úroveň 4 "1. třída" podle RVP ZV a běžných učebnic 1. ročníku: čísla do 20, sčítání a odčítání, < > =, rozklad čísel,
+// slovní úlohy, mince, celé hodiny, tělesa; čtení slabik, slov a vět, hlásky, dlouhé samohlásky; dny v týdnu, roční období.
 (function () {
   const P = LO.pre = {};
   P.TOPICS = {
@@ -16,8 +18,9 @@
     sluch: { name: 'Bystré ouško', icon: '👂' },
     mysleni: { name: 'Přemýšlení a paměť', icon: '🧠' },
     svet: { name: 'Svět kolem nás', icon: '🌍' },
+    cteni: { name: 'Čtení (1. třída)', icon: '📖' },
   };
-  P.LEVELS = { 1: { name: 'Lehčí', sub: 'do 5, 3 obrázky' }, 2: { name: 'Těžší', sub: 'do 10, 4 obrázky' }, 3: { name: 'Nejtěžší', sub: 'jako u zápisu a v 1. třídě' } };
+  P.LEVELS = { 1: { name: 'Lehčí', sub: 'do 5, 3 obrázky' }, 2: { name: 'Těžší', sub: 'do 10, 4 obrázky' }, 3: { name: 'Nejtěžší', sub: 'jako u zápisu do 1. třídy' }, 4: { name: '1. třída', sub: 'do 20, čtení slov a vět' } };
 
   // [emoji, jméno, kategorie, slabiky ('-' = hranice; null = nejednoznačné, do slabikových úloh nepatří)]
   const PLURAL = new Set(['třešně', 'hrozny', 'kalhoty', 'ponožky', 'šaty', 'boty', 'housle']); // "to jsou …"
@@ -510,16 +513,16 @@
   });
   // ---- číselná řada: které číslo chybí / je hned před / za (většinou do 10, občas do 20)
   typ({
-    id: 'rada', topic: 'pocty', name: 'Které číslo chybí?', levels: [2, 3],
+    id: 'rada', topic: 'pocty', name: 'Které číslo chybí?', levels: [2, 3, 4],
     make(r, L) {
-      const max = L === 3 && r.chance(0.3) ? 20 : 10;
-      if (L === 3 && r.chance(0.35)) { // hned před / hned za
+      const max = L === 4 ? 20 : L === 3 && r.chance(0.3) ? 20 : 10;
+      if (L >= 3 && r.chance(0.35)) { // hned před / hned za
         const before = r.chance(0.5), x = r.int(2, max - 1), ans = before ? x - 1 : x + 1;
         const t = finish(r, { n: 4, say: `Které číslo je hned ${before ? 'před' : 'za'} číslem ${x}?`, prompt: `Hned ${before ? 'před' : 'za'} číslem ${x}`, stim: `<div class="prow pseq">${before ? `<span class="pq">?</span><span class="pd pnum">${x}</span>` : `<span class="pd pnum">${x}</span><span class="pq">?</span>`}</div>`,
           correct: digit(ans, false), others: [before ? x + 1 : x - 1, ...near(r, ans, 1, max, 4).filter(v => v !== x)].map(v => digit(v, false)), keepOrder: true, praise: `Ano, ${before ? `${ans}, pak ${x}` : `${x}, pak ${ans}`}.` });
         t.seqCheck = before ? [ans, x] : [x, ans]; return t;
       }
-      const len = 5, down = L === 3 && r.chance(0.3), start = r.int(1, max - len + 1);
+      const len = 5, down = L >= 3 && r.chance(0.3), start = r.int(1, max - len + 1);
       let seq = [...Array(len).keys()].map(i => start + i); if (down) seq = seq.reverse();
       const hole = r.int(1, len - 1), ans = seq[hole];
       const t = finish(r, { n: 4, say: down ? 'Čísla jdou pozpátku. Které číslo chybí?' : 'Které číslo chybí?', stim: `<div class="prow pseq">${seq.map((v, i) => i === hole ? '<span class="pq">?</span>' : `<span class="pd pnum">${v}</span>`).join('')}</div>`,
@@ -654,9 +657,276 @@
     },
   });
 
+  // =================================================================== ÚROVEŇ 4: 1. TŘÍDA
+  const NUMW = (n, g) => n >= 5 ? String(n) : g === 'm' ? ['nula', 'jeden', 'dva', 'tři', 'čtyři'][n] : g === 'f' ? ['nula', 'jednu', 'dvě', 'tři', 'čtyři'][n] : ['nula', 'jedno', 'dvě', 'tři', 'čtyři'][n];
+  // slova ke čtení: obrázky s jednoznačným jménem
+  const RWORDS = (() => { const seen = new Set(), out = [];
+    for (const o of OBJ) if (!AMBIG.has(o.n) && !seen.has(o.e)) { seen.add(o.e); out.push({ e: o.e, n: o.n, syl: o.syl }); }
+    for (const a of ANIM) if (!seen.has(a.e) && !AMBIG.has(a.n)) { seen.add(a.e); out.push({ e: a.e, n: a.n, syl: null }); }
+    return out; })();
+  // pro úlohy, kde se jméno čte nahlas, nevadí nejednoznačné obrázky – větší zásoba slov
+  const SPOKEN = (() => { const seen = new Set(), out = []; for (const o of [...OBJ, ...ANIM]) if (!seen.has(o.e)) { seen.add(o.e); out.push({ e: o.e, n: o.n }); } return out; })();
+  P.RWORDS = RWORDS;
+  const wOpt = w => ({ key: 'w' + w, html: `<span class="pwordopt">${w}</span>`, say: w });
+  const sayList = names => `${names.slice(0, -1).join(', ')}, nebo ${names[names.length - 1]}`;
+  // ---- čtení: přečti slovo, ťukni na obrázek
+  typ({
+    id: 'cteni', topic: 'cteni', name: 'Přečti slovo', levels: [4],
+    make(r, L) {
+      const w = r.pick(RWORDS.filter(x => x.n.length <= 7));
+      const same = RWORDS.filter(x => x !== w && x.n[0] === w.n[0]), rest = RWORDS.filter(x => x.n[0] !== w.n[0]);
+      const t = finish(r, { n: 4, say: 'Přečti si slovo a ťukni na správný obrázek.', prompt: 'Přečti slovo a najdi obrázek', stim: `<div class="pread">${w.n}</div>`,
+        correct: optA(w), others: [...r.shuffle(same).slice(0, 2), ...r.shuffle(rest)].map(optA), praise: `Ano, ${w.n}.` });
+      t.word = w.n; return t;
+    },
+  });
+  // ---- čtení: který nápis patří k obrázku
+  typ({
+    id: 'napis', topic: 'cteni', name: 'Který nápis patří k obrázku?', levels: [4],
+    make(r, L) {
+      const w = r.pick(RWORDS.filter(x => x.n.length >= 3 && x.n.length <= 7));
+      const close = RWORDS.filter(x => x !== w && x.n[0] === w.n[0] && Math.abs(x.n.length - w.n.length) <= 2), rest = RWORDS.filter(x => x !== w && x.n[0] !== w.n[0]);
+      const t = finish(r, { n: 4, say: 'Který nápis patří k obrázku? Přečti si je.', prompt: 'Který nápis patří k obrázku?', stim: `<div class="ptarget"><span class="pe">${w.e}</span></div>`,
+        correct: wOpt(w.n), others: [...r.shuffle(close), ...r.shuffle(rest)].map(x => wOpt(x.n)), praise: `Ano, ${w.n}.` });
+      t.word = w.n; t.pic = w.e; return t;
+    },
+  });
+  // ---- čtení: která slabika chybí
+  const SYLW = RWORDS.filter(w => w.syl && w.syl.split('-').length >= 2 && w.syl.split('-').length <= 3 && w.syl.split('-').every(x => /[aeiouyáéíóúůýě]/.test(x)));
+  const ALLSYL = [...new Set(SYLW.flatMap(w => w.syl.split('-')))].filter(x => x.length >= 2);
+  typ({
+    id: 'slabika', topic: 'cteni', name: 'Která slabika chybí?', levels: [4],
+    make(r, L) {
+      const w = r.pick(SYLW.filter(x => x.syl.split('-').some(q => q.length >= 2))), parts = w.syl.split('-');
+      const holes = parts.map((q, i) => i).filter(i => parts[i].length >= 2), hole = r.pick(holes), ans = parts[hole];
+      const stem = x => x.slice(0, -1);
+      const isWord = cand => RWORDS.some(x => x.n === cand || stem(x.n) === stem(cand)) || OBJ.some(x => stem(x.n) === stem(cand));
+      const okSyl = x => { const q = parts.slice(); q[hole] = x; return x !== ans && !parts.includes(x) && !isWord(q.join('')); };
+      const stim = `<div class="ptarget"><span class="pe">${w.e}</span></div><div class="pread psyls">${parts.map((x, i) => i === hole ? '<span class="pq">?</span>' : `<span>${x}</span>`).join('')}</div>`;
+      const t = finish(r, { n: 4, say: 'Která slabika chybí? Přečti si je.', prompt: 'Která slabika chybí?', stim, correct: wOpt(ans), others: r.shuffle(ALLSYL.filter(okSyl)).map(wOpt), praise: `Ano, ${w.n}.` });
+      t.word = w.n; t.parts = parts; t.hole = hole; return t;
+    },
+  });
+  // ---- čtení vět: je to pravda?
+  const FACTS = [['Ryba umí plavat.', 1], ['Kočka umí létat.', 0], ['Slon je velký.', 1], ['Myš je větší než slon.', 0], ['V zimě padá sníh.', 1], ['Pes štěká.', 1],
+    ['Kráva dává mléko.', 1], ['Auto jezdí po silnici.', 1], ['Vlak jezdí po vodě.', 0], ['Slunce svítí v noci.', 0], ['Jahoda je červená.', 1], ['Banán je modrý.', 0],
+    ['Ptáci mají křídla.', 1], ['Ryba má nohy.', 0], ['Led je studený.', 1], ['Oheň je studený.', 0], ['Na jabloni rostou jablka.', 1], ['Mrkev roste na stromě.', 0],
+    ['Týden má sedm dní.', 1], ['Po zimě přijde léto.', 0], ['Kuře se vylíhne z vajíčka.', 1], ['Žába kváká.', 1], ['Kůň má čtyři nohy.', 1], ['Pes má křídla.', 0],
+    ['Ve škole se učíme číst.', 1], ['Míč je hranatý.', 0], ['Tráva je zelená.', 1], ['Sníh je černý.', 0], ['Kočka mňouká.', 1], ['Kráva štěká.', 0],
+    ['Letadlo létá.', 1], ['Loďka pluje po vodě.', 1], ['V noci svítí měsíc.', 1], ['Zmrzlina je horká.', 0], ['Ráno vychází slunce.', 1], ['Ryba žije na stromě.', 0],
+    ['Kráva snáší vajíčka.', 0], ['Po pondělí je úterý.', 1], ['Citron je sladký.', 0], ['Na jaře kvetou kytičky.', 1]];
+  P.FACTS = FACTS;
+  typ({
+    id: 'pravda', topic: 'cteni', name: 'Přečti větu: je to pravda?', levels: [4],
+    make(r, L) {
+      const [txt, ok] = r.pick(FACTS);
+      const opts = [{ key: 'A', html: '<span class="pword">👍<b>ano</b></span>', say: 'ano' }, { key: 'N', html: '<span class="pword">👎<b>ne</b></span>', say: 'ne' }];
+      return { say: 'Přečti si větu. Je to pravda?', prompt: 'Přečti větu. Je to pravda?', stim: `<div class="pread psent">${txt}</div>`, options: opts, answer: ok ? 0 : 1,
+        praise: ok ? 'Ano, je to pravda.' : 'Správně, to pravda není.', memory: null, optClass: 'pwide', fact: txt };
+    },
+  });
+  // ---- hlásky: kolik hlásek má slovo (jen slova, kde písmen = hlásek)
+  const HLW = SPOKEN.filter(w => !/ch|ou|au|eu|ě|dž|dz|[xqw]/.test(w.n) && w.n.length >= 2 && w.n.length <= 6);
+  typ({
+    id: 'hlasky', topic: 'sluch', name: 'Kolik hlásek má slovo?', levels: [4],
+    make(r, L) {
+      const w = r.pick(HLW), n = w.n.length;
+      const t = finish(r, { n: 4, say: `Kolik hlásek slyšíš ve slově ${w.n}?`, prompt: 'Kolik hlásek má slovo?', stim: `<div class="ptarget"><span class="pe">${w.e}</span></div>`,
+        correct: digit(n, false), others: near(r, n, 1, 8, 3).map(x => digit(x, false)), keepOrder: true, praise: `Ano, slovo ${w.n} má ${['', 'jednu hlásku', 'dvě hlásky', 'tři hlásky', 'čtyři hlásky', 'pět hlásek', 'šest hlásek'][n]}.` });
+      t.word = w.n; return t;
+    },
+  });
+  // ---- hlásky: dlouhá samohláska (jména se čtou nahlas)
+  const DLW = SPOKEN.filter(w => !/ou|au|eu/.test(w.n) && !['citron', 'televize'].includes(w.n)); // citrón, televíze se často vyslovují dlouze
+  typ({
+    id: 'dlouha', topic: 'sluch', name: 'Dlouhá samohláska', levels: [4],
+    make(r, L) {
+      const yes = DLW.filter(w => /[áéíóúůý]/.test(w.n)), no = DLW.filter(w => !/[áéíóúůý]/.test(w.n));
+      const t = finish(r, { n: 4, say: '', prompt: 'Ve kterém slově je dlouhá samohláska?', correct: optA(r.pick(yes)), others: r.sample(no, 3).map(optA) });
+      t.say = `Ve kterém slově slyšíš dlouhou samohlásku, třeba á nebo í? Poslouchej: ${sayList(t.options.map(o => o.say))}?`;
+      t.praise = `Ano, ${t.options[t.answer].say}.`; return t;
+    },
+  });
+  // ---- počítání do 20: příklady
+  typ({
+    id: 'priklad', topic: 'pocty', name: 'Příklady do 20', levels: [4],
+    make(r, L) {
+      const plus = r.chance(0.5), cross = r.chance(0.35);
+      let a, b, res;
+      for (let k = 0; k < 200; k++) {
+        // přechod přes desítku: jednotky se sečtou přes 10 (7 + 5), nebo se odečítá víc jednotek, než je (13 − 5)
+        if (plus) { a = r.int(1, 18); b = r.int(1, 20 - a); res = a + b; if (((a % 10) + (b % 10) > 10) === cross && res <= 20) break; }
+        else { a = r.int(2, 20); b = r.int(1, a - 1); res = a - b; if (((a % 10) < (b % 10)) === cross) break; }
+      }
+      const op = plus ? '+' : '−';
+      const t = finish(r, { n: 4, say: `Kolik je ${a} ${plus ? 'plus' : 'minus'} ${b}?`, prompt: 'Kolik to je?', stim: `<div class="pexpr">${a} ${op} ${b} = <span class="pq">?</span></div>`,
+        correct: digit(res, false), others: near(r, res, 0, 20, 3).map(x => digit(x, false)), keepOrder: true, praise: `Ano, ${a} ${plus ? 'plus' : 'minus'} ${b} je ${res}.` });
+      t.calc = [a, plus ? '+' : '-', b]; return t;
+    },
+  });
+  // ---- porovnávání < > =
+  typ({
+    id: 'porovnej', topic: 'pocty', name: 'Větší, menší, rovná se', levels: [4],
+    make(r, L) {
+      // "=" vychází asi v pětině úloh u obou druhů – podle tvaru zápisu nejde uhodnout
+      const expr = r.chance(0.5), eq = r.chance(0.22);
+      let left, right, lv, rv;
+      if (expr) { const a = r.int(1, 9), b = r.int(1, 9); lv = a + b; if (eq) rv = lv; else do { rv = r.int(Math.max(2, lv - 3), Math.min(20, lv + 3)); } while (rv === lv); left = `${a} + ${b}`; right = String(rv); if (r.chance(0.5)) { [left, right] = [right, left]; [lv, rv] = [rv, lv]; } }
+      else { lv = r.int(0, 20); if (eq) rv = lv; else do { rv = r.int(Math.max(0, lv - 5), Math.min(20, lv + 5)); } while (rv === lv); left = String(lv); right = String(rv); }
+      const ans = lv < rv ? '<' : lv > rv ? '>' : '=';
+      const opts = ['<', '>', '='].map(x => ({ key: x, html: `<span class="psign">${x}</span>`, say: x }));
+      const W = { '<': 'je menší než', '>': 'je větší než', '=': 'se rovná' }, spoken = x => x.replace('+', 'plus');
+      return { say: 'Které znaménko patří doprostřed: menší, větší, nebo rovná se?', prompt: 'Které znaménko patří doprostřed?', stim: `<div class="pexpr">${left} <span class="pq">?</span> ${right}</div>`,
+        options: opts, answer: ['<', '>', '='].indexOf(ans), praise: `Ano, ${spoken(left)} ${W[ans]} ${spoken(right)}.`, memory: null, optClass: '', cmp: [lv, rv] };
+    },
+  });
+  // ---- rozklad čísla: kolik chybí
+  typ({
+    id: 'rozklad', topic: 'pocty', name: 'Kolik chybí?', levels: [4],
+    make(r, L) {
+      const sum = r.chance(0.5) ? 10 : r.int(5, 20), a = r.int(1, sum - 1), miss = sum - a, left = r.chance(0.5);
+      const stim = `<div class="pexpr">${left ? `${a} + <span class="pq">?</span>` : `<span class="pq">?</span> + ${a}`} = ${sum}</div>`;
+      const t = finish(r, { n: 4, say: left ? `${a} plus kolik je ${sum}?` : `Kolik plus ${a} je ${sum}?`, prompt: 'Které číslo chybí?', stim, correct: digit(miss, false), others: near(r, miss, 0, 20, 3).map(x => digit(x, false)), keepOrder: true,
+        praise: `Ano, ${left ? `${a} plus ${miss}` : `${miss} plus ${a}`} je ${sum}.` });
+      t.calc = [sum, '-', a]; return t;
+    },
+  });
+  // ---- peníze: české mince
+  const COINR = { 1: 30, 2: 33, 5: 36, 10: 39, 20: 43 }, COINC = { 1: '#cfd8dc', 2: '#cfd8dc', 5: '#cfd8dc', 10: '#dba56b', 20: '#e9c75b' };
+  const coin = v => `<svg class="psvg pcoin" data-c="${v}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="${COINR[v]}" fill="${COINC[v]}" stroke="#6d5b3b" stroke-width="3"/><circle cx="50" cy="50" r="${COINR[v] - 6}" fill="none" stroke="#8d7b5b" stroke-width="1.5"/><text x="50" y="52" font-size="${v >= 10 ? 26 : 30}" font-weight="800" text-anchor="middle" fill="#3e3424">${v}</text><text x="50" y="${COINR[v] > 35 ? 77 : 74}" font-size="16" font-weight="800" text-anchor="middle" fill="#3e3424">Kč</text></svg>`;
+  const kc = n => n === 1 ? 'jedna koruna' : n <= 4 ? `${['', '', 'dvě', 'tři', 'čtyři'][n]} koruny` : `${n} korun`;
+  typ({
+    id: 'penize', topic: 'pocty', name: 'Kolik je to korun?', levels: [4],
+    make(r, L) {
+      const pickCoins = (k, max) => { let c; for (let i = 0; i < 100; i++) { c = [...Array(k)].map(() => r.pick([1, 2, 5, 10, 20])); if (c.reduce((x, y) => x + y, 0) <= max) break; } return c.sort((x, y) => y - x); };
+      if (r.chance(0.5)) {
+        const c = pickCoins(r.int(2, 4), 20), sum = c.reduce((x, y) => x + y, 0);
+        const t = finish(r, { n: 4, say: 'Kolik korun je to dohromady?', stim: `<div class="pcoins">${c.map(coin).join('')}</div>`, correct: digit(sum, false), others: near(r, sum, 1, 25, 3).map(x => digit(x, false)), keepOrder: true, praise: `Ano, dohromady ${sum <= 4 ? 'jsou' : 'je'} ${kc(sum)}.` });
+        t.coins = c; return t;
+      }
+      let groups; for (let i = 0; i < 100; i++) { groups = [...Array(3)].map(() => pickCoins(r.int(1, 3), 20)); if (new Set(groups.map(g => g.reduce((x, y) => x + y, 0))).size === 3) break; }
+      const sums = groups.map(g => g.reduce((x, y) => x + y, 0)), best = Math.max(...sums), ans = groups[sums.indexOf(best)];
+      const opt = g => ({ key: 'g' + g.join('-'), html: `<span class="pcoins small">${g.map(coin).join('')}</span>`, say: '' });
+      const t = finish(r, { n: 3, say: 'Kde je nejvíc peněz?', correct: opt(ans), others: groups.filter(g => g !== ans).map(opt), optClass: 'pstack', praise: `Ano, tady ${best <= 4 ? 'jsou' : 'je'} ${kc(best)}.` });
+      t.most = true; return t;
+    },
+  });
+  // ---- slovní úlohy (čte se nahlas, číslovky 1–4 slovy kvůli rodu: dvě kuličky)
+  const NOUN1 = [{ g: 'm', a1: 'bonbon', p: 'bonbony', gp: 'bonbonů' }, { g: 'f', a1: 'kuličku', p: 'kuličky', gp: 'kuliček' }, { g: 'n', a1: 'autíčko', p: 'autíčka', gp: 'autíček' },
+    { g: 'n', a1: 'jablko', p: 'jablka', gp: 'jablek' }, { g: 'f', a1: 'pastelku', p: 'pastelky', gp: 'pastelek' }, { g: 'f', a1: 'nálepku', p: 'nálepky', gp: 'nálepek' }];
+  const NAMES1 = [['Ema', 'f'], ['Tom', 'm'], ['Jana', 'f'], ['Petr', 'm'], ['Anna', 'f'], ['Jakub', 'm']];
+  const noun1 = (n, w) => n === 1 ? w.a1 : n <= 4 ? w.p : w.gp;
+  const cnt1 = (n, w) => `${NUMW(n, w.g)} ${noun1(n, w)}`; // pro hlas: "dvě kuličky"
+  const cntD = (n, w) => `${n} ${noun1(n, w)}`; // na obrazovku: "2 kuličky"
+  const cap = x => x[0].toUpperCase() + x.slice(1);
+  typ({
+    id: 'slovni', topic: 'pocty', name: 'Slovní úlohy do 20', levels: [4],
+    make(r, L) {
+      const w = r.pick(NOUN1), [[n1, g1], [n2]] = r.sample(NAMES1, 2), kind = r.int(0, 3);
+      let a, b, ans, mk;
+      if (kind === 0) { a = r.int(2, 15); b = r.int(1, 20 - a); ans = a + b; mk = c => `${n1} má ${c(a, w)}. Dostane ještě ${c(b, w)}. Kolik ${w.gp} bude mít?`; }
+      else if (kind === 1) { a = r.int(4, 20); b = r.int(2, a - 1); ans = a - b; mk = c => `${n1} má ${c(a, w)}. Kamarádům rozdá ${c(b, w)}. Kolik ${w.gp} ${g1 === 'f' ? 'jí' : 'mu'} zůstane?`; }
+      else if (kind === 2) { a = r.int(2, 15); b = r.int(1, Math.min(5, 20 - a)); ans = a + b; mk = c => `${n1} má ${c(a, w)}. ${n2} má o ${c(b, w)} více. Kolik ${w.gp} má ${n2}?`; }
+      else { a = r.int(3, 20); b = r.int(1, Math.min(5, a - 1)); ans = a - b; mk = c => `${n1} má ${c(a, w)}. ${n2} má o ${c(b, w)} méně. Kolik ${w.gp} má ${n2}?`; }
+      const t = finish(r, { n: 4, say: mk(cnt1), prompt: 'Slovní úloha', stim: `<div class="pstory">${mk(cntD)}</div>`, correct: digit(ans, false), others: near(r, ans, 0, 20, 3).map(x => digit(x, false)), keepOrder: true,
+        praise: `Ano, ${a} ${kind === 0 || kind === 2 ? 'plus' : 'minus'} ${b} je ${ans}.` });
+      t.calc = [a, kind === 0 || kind === 2 ? '+' : '-', b]; return t;
+    },
+  });
+  // ---- celé hodiny
+  const clockSvg = h => { const a = (h % 12) * 30 * Math.PI / 180;
+    const nums = [...Array(12).keys()].map(i => { const q = i * 30 * Math.PI / 180; return `<text x="${(50 + 34 * Math.sin(q)).toFixed(1)}" y="${(50 - 34 * Math.cos(q) + 4).toFixed(1)}" font-size="11" font-weight="700" text-anchor="middle" fill="#37474f">${i || 12}</text>`; }).join('');
+    return `<svg class="psvg pclock" data-h="${h}" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#fffde7" stroke="#37474f" stroke-width="3"/>${nums}<line x1="50" y1="50" x2="${(50 + 16 * Math.sin(a)).toFixed(1)}" y2="${(50 - 16 * Math.cos(a)).toFixed(1)}" stroke="#263238" stroke-width="7" stroke-linecap="round"/><line x1="50" y1="50" x2="50" y2="25" stroke="#1e88e5" stroke-width="3.5" stroke-linecap="round"/><circle cx="50" cy="50" r="3.5" fill="#263238"/></svg>`; };
+  const hodin = h => h === 1 ? 'hodina' : h <= 4 ? 'hodiny' : 'hodin';
+  const jeHodin = h => h === 1 ? 'je jedna hodina' : h <= 4 ? `jsou ${['', '', 'dvě', 'tři', 'čtyři'][h]} hodiny` : `je ${h} hodin`;
+  typ({
+    id: 'hodiny', topic: 'pocty', name: 'Kolik je hodin?', levels: [4],
+    make(r, L) {
+      const h = r.int(1, 12), wrong = r.shuffle([...new Set([12, (h % 12) + 1, ((h + 10) % 12) + 1, ((h + 5) % 12) + 1, ((h + 2) % 12) + 1])].filter(x => x !== h));
+      if (r.chance(0.5)) {
+        const opt = x => ({ key: 'h' + x, sort: x, html: `<span class="pd">${x}</span><small class="punit">${hodin(x)}</small>`, say: String(x) });
+        const t = finish(r, { n: 4, say: 'Kolik je hodin?', stim: `<div class="ptarget">${clockSvg(h)}</div>`, correct: opt(h), others: wrong.map(opt), keepOrder: true, praise: `Ano, ${jeHodin(h)}.` });
+        t.hour = h; return t;
+      }
+      const opt = x => ({ key: 'c' + x, html: clockSvg(x), say: '' });
+      const t = finish(r, { n: 4, say: `Které hodiny ukazují ${h === 1 ? 'jednu hodinu' : h <= 4 ? `${['', '', 'dvě', 'tři', 'čtyři'][h]} hodiny` : `${h} hodin`}?`, prompt: `Které hodiny ukazují ${h} ${h === 1 ? 'hodinu' : hodin(h)}?`, correct: opt(h), others: wrong.map(opt), praise: `Ano, ${jeHodin(h)}.` });
+      t.hour = h; return t;
+    },
+  });
+  // ---- tělesa
+  const SOLID = {
+    krychle: '<path d="M22 40 H62 V80 H22 Z" fill="#90caf9"/><path d="M22 40 L38 24 H78 L62 40 Z" fill="#bbdefb"/><path d="M62 40 L78 24 V64 L62 80 Z" fill="#64b5f6"/>',
+    kvádr: '<path d="M10 50 H70 V80 H10 Z" fill="#a5d6a7"/><path d="M10 50 L24 36 H84 L70 50 Z" fill="#c8e6c9"/><path d="M70 50 L84 36 V66 L70 80 Z" fill="#81c784"/>',
+    koule: '<circle cx="50" cy="52" r="32" fill="#ef9a9a"/><ellipse cx="50" cy="52" rx="32" ry="9" fill="none" stroke="#c62828" stroke-width="1.5" stroke-dasharray="4 3"/><ellipse cx="39" cy="38" rx="9" ry="6" fill="#ffebee"/>',
+    válec: '<path d="M28 28 V76 A22 8 0 0 0 72 76 V28" fill="#ffe082"/><ellipse cx="50" cy="28" rx="22" ry="8" fill="#fff3c4"/>',
+    kužel: '<path d="M26 76 L50 18 L74 76 Z" fill="#ce93d8"/><ellipse cx="50" cy="76" rx="24" ry="8" fill="#b073c4"/>',
+  };
+  const SOLID_ACC = { krychle: 'krychli', kvádr: 'kvádr', koule: 'kouli', válec: 'válec', kužel: 'kužel' };
+  const solidSvg = k => `<svg class="psvg psolidf" viewBox="0 0 100 100"><g stroke="#37474f" stroke-width="2" stroke-linejoin="round">${SOLID[k]}</g></svg>`;
+  const SOLID_OBJ = [['🎲', 'kostka', 'krychle'], ['🧊', 'kostka ledu', 'krychle'], ['⚽', 'míč', 'koule'], ['🍊', 'pomeranč', 'koule'], ['🥫', 'plechovka', 'válec'], ['🕯️', 'svíčka', 'válec'], ['🧱', 'cihla', 'kvádr']];
+  typ({
+    id: 'telesa', topic: 'tvary', name: 'Tělesa', levels: [4],
+    make(r, L) {
+      const opt = k => ({ key: k, html: solidSvg(k), say: k });
+      if (r.chance(0.5)) {
+        const k = r.pick(Object.keys(SOLID));
+        const t = finish(r, { n: 4, say: `Najdi ${SOLID_ACC[k]}.`, correct: opt(k), others: r.shuffle(Object.keys(SOLID).filter(x => x !== k)).map(opt), praise: `Ano, to je ${k}.` });
+        t.solid = k; return t;
+      }
+      const [e, name, k] = r.pick(SOLID_OBJ);
+      const t = finish(r, { n: 4, say: `Jaký tvar má ${name}?`, prompt: `Jaký tvar má ${name}?`, stim: `<div class="ptarget"><span class="pe">${e}</span></div>`, correct: opt(k), others: r.shuffle(Object.keys(SOLID).filter(x => x !== k && !((k === 'krychle' && x === 'kvádr') || (k === 'kvádr' && x === 'krychle')))).map(opt), praise: `Ano, ${name} má tvar ${({ krychle: 'krychle', koule: 'koule', válec: 'válce', kvádr: 'kvádru' })[k]}.` });
+      t.solid = k; return t;
+    },
+  });
+  // ---- kalendář: dny v týdnu, roční období
+  const DAYS = ['pondělí', 'úterý', 'středa', 'čtvrtek', 'pátek', 'sobota', 'neděle'];
+  const DAY_PO = ['pondělí', 'úterý', 'středě', 'čtvrtku', 'pátku', 'sobotě', 'neděli'], DAY_PRED = ['pondělím', 'úterým', 'středou', 'čtvrtkem', 'pátkem', 'sobotou', 'nedělí'];
+  const SEAS = [['⛄', 'zima', 'zimě'], ['🌷', 'jaro', 'jaru'], ['☀️', 'léto', 'létě'], ['🍂', 'podzim', 'podzimu']];
+  P.DAYS = DAYS;
+  typ({
+    id: 'kalendar', topic: 'svet', name: 'Dny a roční období', levels: [4],
+    make(r, L) {
+      const kind = r.pick(['po', 'pred', 'vikend', 'obdobi']);
+      if (kind === 'obdobi') {
+        const i = r.int(0, 3), ans = SEAS[(i + 1) % 4], opt = x => ({ key: x[0], html: `<span class="pe">${x[0]}</span>`, say: x[1] });
+        const t = finish(r, { n: 4, say: `Které roční období přijde po ${SEAS[i][2]}?`, correct: opt(ans), others: SEAS.filter(x => x !== ans).map(opt), praise: `Ano, po ${SEAS[i][2]} přijde ${ans[1]}.` });
+        t.kc = { kind, i }; return t;
+      }
+      if (kind === 'vikend') {
+        const ans = r.pick(['sobota', 'neděle']);
+        const t = finish(r, { n: 4, say: '', prompt: 'Který den je o víkendu?', correct: wOpt(ans), others: r.shuffle(DAYS.slice(0, 5)).map(wOpt) });
+        t.say = `Který z těchto dnů je o víkendu? ${cap(sayList(t.options.map(o => o.say)))}?`; t.praise = `Ano, ${ans} je o víkendu.`; t.kc = { kind }; return t;
+      }
+      const d = r.int(0, 6), ans = kind === 'po' ? DAYS[(d + 1) % 7] : DAYS[(d + 6) % 7];
+      const t = finish(r, { n: 4, say: '', prompt: kind === 'po' ? `Který den je hned po ${DAY_PO[d]}?` : `Který den je hned před ${DAY_PRED[d]}?`, correct: wOpt(ans), others: r.shuffle(DAYS.filter(x => x !== ans && x !== DAYS[d])).map(wOpt) });
+      t.say = `Který den je hned ${kind === 'po' ? `po ${DAY_PO[d]}` : `před ${DAY_PRED[d]}`}? ${cap(sayList(t.options.map(o => o.say)))}?`;
+      t.praise = `Ano, ${kind === 'po' ? `po ${DAY_PO[d]} je ${ans}` : `před ${DAY_PRED[d]} je ${ans}`}.`; t.kc = { kind, d }; return t;
+    },
+  });
+  // ---- obrázkové sudoku 3×3
+  const SUDO = ['🍎', '🍌', '🍇', '🍓', '🍋', '🥕', '⭐', '⚽'];
+  typ({
+    id: 'sudoku', topic: 'mysleni', name: 'Obrázkové sudoku', levels: [4],
+    make(r, L) {
+      const sym = r.sample(SUDO, 4), rows = r.shuffle([0, 1, 2]), cols = r.shuffle([0, 1, 2]);
+      const lat = rows.map(i => cols.map(j => (i + j) % 3)); // latinský čtverec
+      const hole = r.int(0, 8), hr = Math.floor(hole / 3), hc = hole % 3;
+      const blank = hr * 3 + (hc + r.int(1, 2)) % 3; // druhé prázdné políčko ve stejném řádku – nutí dívat se i do sloupce
+      const cells = [...Array(9).keys()].map(q => q === hole ? '<span class="pq">?</span>' : q === blank ? '' : `<span class="pe">${sym[lat[Math.floor(q / 3)][q % 3]]}</span>`);
+      const opt = e => ({ key: e, html: `<span class="pe">${e}</span>`, say: '' });
+      const ans = sym[lat[hr][hc]];
+      const t = finish(r, { n: 3, say: 'Co patří na otazník? V každém řádku i v každém sloupci jsou všechny tři obrázky, každý právě jednou.', prompt: 'Co patří na otazník?', stim: `<div class="psudoku">${cells.map(c => `<span class="pslot">${c}</span>`).join('')}</div>`,
+        correct: opt(ans), others: sym.slice(0, 3).filter(e => e !== ans).map(opt), praise: 'Ano. V řádku i ve sloupci je teď každý obrázek právě jednou.' });
+      t.lat = lat; t.sym = sym; t.hole = hole; t.blank = blank; return t;
+    },
+  });
+  // ---- z dřívějších úrovní se v 1. třídě opakují (jako úroveň 3)
+  ['kostky', 'kolikaty', 'zrcadlo', 'skladani', 'prostor', 'vzor', 'pamet', 'hlaska', 'vslove', 'nepatri', 'zvirata', 'ruka', 'stejne', 'hlaskovani'].forEach(id => { T.find(t => t.id === id).l4 = true; });
+
   // ---------------------------------------------------------------- tvorba úlohy
   // cfg: { level: 1|2|3, topics: [...], typeId?, parent? (úlohy, u kterých pomáhá rodič) }
-  P.levelsOf = t => t.levels || [1, 2, 3];
+  P.levelsOf = t => [...(t.levels || [1, 2, 3]), ...(t.l4 ? [4] : [])];
+  P.effL = (t, L) => L === 4 && t.l4 ? 3 : L; // opakované typy se v 1. třídě tvoří jako úroveň 3
   P.make = function (cfg, seed) {
     const fits = t => P.levelsOf(t).includes(cfg.level) && (!t.parent || cfg.parent || cfg.typeId === t.id);
     let pool = T.filter(t => fits(t) && (cfg.typeId ? t.id === cfg.typeId : !cfg.topics || cfg.topics.includes(t.topic)));
@@ -664,8 +934,12 @@
     const topics = [...new Set(pool.map(t => t.topic))];
     const LOW3 = new Set(['stin', 'slozit', 'ksobe', 'poradi', 'svet']); // na úrovni 3 beze změny – méně často
     const pickType = r => {
-      if (cfg.level !== 3 || cfg.typeId) return r.pick(pool);
-      const top = r.pick(topics), cand = pool.filter(t => t.topic === top), w = cand.map(t => LOW3.has(t.id) ? 0.4 : 1);
+      if (cfg.level < 3 || cfg.typeId) return r.pick(pool);
+      // 1. třída: víc počítání a čtení, opakované úlohy z úrovně 3 jen občas
+      const TW = cfg.level === 4 ? { pocty: 2.2, cteni: 1.6, sluch: 1, tvary: 1, svet: 0.8, mysleni: 0.8, zrak: 0.5 } : {};
+      const tw = topics.map(k => TW[k] || 1); let y = r.f() * tw.reduce((a2, b2) => a2 + b2, 0), top = topics[topics.length - 1];
+      for (let k = 0; k < topics.length; k++) { y -= tw[k]; if (y <= 0) { top = topics[k]; break; } }
+      const cand = pool.filter(t => t.topic === top), w = cand.map(t => cfg.level === 4 ? (t.l4 ? 0.3 : 1) : LOW3.has(t.id) ? 0.4 : 1);
       let x = r.f() * w.reduce((a, b) => a + b, 0);
       for (let k = 0; k < cand.length; k++) { x -= w[k]; if (x <= 0) return cand[k]; }
       return cand[cand.length - 1];
@@ -673,7 +947,7 @@
     for (let i = 0; i < 60; i++) {
       const s = (seed + i * 7919) >>> 0, r = new LO.Rng(s), tp = pickType(r);
       let t;
-      try { t = tp.make(r, cfg.level); } catch (e) { continue; }
+      try { t = tp.make(r, P.effL(tp, cfg.level)); } catch (e) { continue; }
       if (!t) continue;
       return Object.assign(t, { kind: 'pre', seed: s, type: tp.id, typeName: tp.name, topic: tp.topic, level: cfg.level });
     }
