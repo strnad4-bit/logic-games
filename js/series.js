@@ -1,12 +1,14 @@
 'use strict';
 // Samostatná trénovací linka "Řady" – číselné řady podle učiva 2. a 3. třídy ZŠ
-// (nejen styl Logické olympiády): 2. třída = obor do 100, 3. třída = obor do 1000.
+// (nejen styl Logické olympiády): 1. třída = obor do 20 (skoky po pěti a po desíti i dál), 2. třída = obor do 100, 3. třída = obor do 1000.
 // Každé pravidlo vyrobí řadu, kroky mezi čísly (ops) a vysvětlení pro dítě.
 // Verze 2 (po testování): kontrola, že skrytá čísla jdou jednoznačně dopočítat,
 // víc školních typů řad, olympiádní řady jako samostatné téma, možnosti nikdy nad rámec oboru.
 (function () {
   const S = LO.series = {};
-  S.MAX = { 2: 100, 3: 1000 };
+  S.MAX = { 1: 20, 2: 100, 3: 1000 };
+  // pravidlo může mít vlastní horní hranici pro ročník (1. třída: po pětkách do 50, po desítkách do 100)
+  S.maxFor = (ru, grade) => (ru && ru.maxG && ru.maxG[grade]) || S.MAX[grade];
 
   S.TOPICS = {
     plus: { name: 'Přičítání', icon: '➕' },
@@ -233,9 +235,10 @@
     },
   });
   rule({
-    id: 'vzor_kolikrat', topic: 'vzor', grades: [2], name: 'Každé číslo tolikrát, kolik ukazuje', repeats: true, only: ['next'],
+    id: 'vzor_kolikrat', topic: 'vzor', grades: [1, 2], name: 'Každé číslo tolikrát, kolik ukazuje', repeats: true, only: ['next'],
     make(r, g, n) {
-      const v0 = r.int(1, 3), len = r.int(6, 9);
+      // jen délky, kde je vidět dost celých skupin a nedá se to číst jinak (např. 3, 3, 3, 4, 4, 4, ? by šlo i jako „každé třikrát“)
+      const [v0, len] = r.pick([[1, 7], [1, 8], [1, 9], [2, 6], [2, 7], [2, 8], [2, 9], [3, 8], [3, 9]]);
       const seq = []; for (let v = v0; seq.length < len; v++) for (let k = 0; k < v && seq.length < len; k++) seq.push(v);
       return { seq, ops: null, expl: 'Každé číslo se v řadě opakuje tolikrát, kolik ukazuje: dvojka dvakrát, trojka třikrát, čtyřka čtyřikrát …' };
     },
@@ -297,6 +300,90 @@
     },
   });
 
+
+  // ================================================================ 1. TŘÍDA (obor do 20; po pětkách a desítkách i dál)
+  rule({
+    id: 'plus1', topic: 'plus', grades: [1], name: 'Přičítání stejného čísla',
+    make(r, g, n) { const k = r.int(1, 3), s0 = r.int(0, Math.max(0, 20 - k * (n - 1) - 3)); return { seq: arith(s0, k, n), expl: `Každé další číslo je o ${k} větší – pokaždé přičteme ${k}.` }; }, // poslední číslo většinou pod 20, aby správná možnost nebyla vždy největší
+  });
+  rule({
+    id: 'po_jedne1', topic: 'plus', grades: [1], name: 'Po jedné přes desítku', errSteps: [10],
+    make(r, g, n) { const s0 = r.chance(0.7) ? r.int(4, 8) : r.int(11, 14); return { seq: arith(s0, 1, n), expl: s0 < 10 ? 'Počítáme po jedné. Pozor na přechod přes desítku: po 9 je 10, po 10 je 11.' : 'Počítáme po jedné – každé další číslo je o 1 větší.' }; },
+  });
+  rule({
+    id: 'po_petkach', topic: 'plus', grades: [1], name: 'Po pětkách', maxG: { 1: 50 }, errSteps: [1, 2, 10], lattice: 5,
+    make(r, g, n) { const s0 = 5 * r.int(0, 2); return { seq: arith(s0, 5, n), expl: 'Počítáme po pětkách – pokaždé přičteme 5. Čísla končí střídavě na 0 a na 5.' }; },
+  });
+  rule({
+    id: 'po_desitkach', topic: 'plus', grades: [1], name: 'Po desítkách do 100', maxG: { 1: 100 }, bigErr: true, lattice: 10,
+    make(r, g, n) { const s0 = 10 * r.int(0, 2); return { seq: arith(s0, 10, n), expl: 'Počítáme po desítkách – pokaždé přičteme 10: deset, dvacet, třicet …' }; },
+  });
+  rule({
+    id: 'minus1', topic: 'minus', grades: [1], name: 'Odčítání stejného čísla',
+    make(r, g, n) { const k = r.int(1, 3), s0 = k * (n - 1) + r.int(Math.min(3, 20 - k * (n - 1)), 20 - k * (n - 1)); return { seq: arith(s0, -k, n), expl: `Každé další číslo je o ${k} menší – pokaždé odečteme ${k}.` }; },
+  });
+  rule({
+    id: 'po_jedne_dolu1', topic: 'minus', grades: [1], name: 'Po jedné dolů přes desítku', errSteps: [10],
+    make(r, g, n) { const s0 = r.int(10, 15); return { seq: arith(s0, -1, n), expl: 'Počítáme po jedné pozpátku. Pozor na přechod přes desítku: po 11 je 10, po 10 je 9.' }; },
+  });
+  rule({
+    id: 'dolu_petky', topic: 'minus', grades: [1], name: 'Dolů po pětkách a desítkách', maxG: { 1: 100 }, errSteps: [1, 2], lattice: 'step',
+    make(r, g, n) {
+      const k = r.pick([5, 5, 10]), top = k === 5 ? 50 : 100, s0 = top - k * r.int(0, 2); // nejmenší číslo nikdy 0 – správná možnost nebývá vždy nejmenší
+      return { seq: arith(s0, -k, n), expl: `Počítáme pozpátku po ${k === 5 ? 'pětkách' : 'desítkách'} – pokaždé odečteme ${k}.` };
+    },
+  });
+  rule({
+    id: 'licha1', topic: 'licha', grades: [1], name: 'Sudá a lichá čísla do 20', errSteps: [1, 2],
+    make(r, g, n) {
+      const odd = r.chance(0.5), up = r.chance(0.6); let s0 = r.int(0, 20 - 2 * (n - 1));
+      if ((s0 % 2 === 1) !== odd) s0++;
+      if (s0 + 2 * (n - 1) > 20) s0 -= 2;
+      const seq = up ? arith(s0, 2, n) : arith(s0 + 2 * (n - 1), -2, n);
+      return { seq, expl: `Jsou to ${odd ? 'lichá' : 'sudá'} čísla ${up ? 'za sebou – pokaždé přičteme 2' : 'pozpátku – pokaždé odečteme 2'}.` };
+    },
+  });
+  rule({
+    id: 'strid1', topic: 'strid', grades: [1], name: 'Střídavě přičítáme dvě čísla', opPeriod: 2,
+    make(r, g, n) {
+      const a = r.int(1, 3); let b = r.int(1, 3); if (b === a) b = a === 3 ? 1 : a + 1;
+      const seq = [r.int(0, 4)];
+      for (let i = 1; i < n; i++) seq.push(seq[i - 1] + (i % 2 ? a : b));
+      return { seq, expl: `Střídavě přičítáme ${a} a ${b}.` };
+    },
+  });
+  rule({
+    id: 'strid_pm1', topic: 'strid', grades: [1], name: 'Střídavě přičítáme a odčítáme', opPeriod: 2,
+    make(r, g, n) {
+      const a = r.int(2, 4), b = r.int(1, a - 1), seq = [r.int(0, 5)];
+      for (let i = 1; i < n; i++) seq.push(seq[i - 1] + (i % 2 ? a : -b));
+      return { seq, expl: `Střídavě přičítáme ${a} a odčítáme ${b}. Za každé dva kroky se tak řada zvětší o ${a - b}.` };
+    },
+  });
+  rule({
+    id: 'rust1', topic: 'rust', grades: [1], name: 'Krok se zvětšuje o 1', only: ['next', 'missing', 'two'], // 6 čísel – na „najdi chybu“ je řada krátká
+    make(r, g, n) {
+      const seq = [r.int(0, 5)];
+      for (let i = 1; i < Math.min(n, 6); i++) seq.push(seq[i - 1] + i); // 6 čísel – poslední nejvýš 20
+      return { seq, expl: 'Krok se pokaždé zvětší o 1: +1, +2, +3, +4 …' };
+    },
+  });
+  rule({
+    id: 'vzor1', topic: 'vzor', grades: [1], name: 'Opakující se skupina', repeats: true, minVis: 2,
+    make(r, g, n) {
+      const len = r.int(2, 3), block = r.sample(Array.from({ length: 10 }, (_, i) => i + 1), len), N = 3 * len;
+      return { seq: Array.from({ length: N }, (_, i) => block[i % len]), ops: null, period: len, expl: `Pořád dokola se opakuje skupina ${block.join(', ')}.` };
+    },
+  });
+  rule({
+    id: 'dve_rady1', topic: 'extra', grades: [1], name: 'Dvě řady, které se střídají', period: 2, minVis: 3, nFor: v => v === 'next' ? null : 8,
+    make(r, g, n) {
+      const a0 = r.int(1, 4), b0 = r.int(10, 14), sb = r.pick([1, 2, -1]);
+      const seq = Array.from({ length: n }, (_, i) => i % 2 === 0 ? a0 + i / 2 : b0 + ((i - 1) / 2) * sb);
+      return { seq, ops: null, period: 2, expl: `Jsou to dvě řady v sobě: na 1., 3., 5. … místě jsou čísla ${a0}, ${a0 + 1}, ${a0 + 2} … (pokaždé +1), na 2., 4., 6. … místě čísla ${sb > 0 ? 'rostou o ' + sb : 'klesají o 1'}.` };
+    },
+  });
+
   // ---------------------------------------------------------------- tvorba úlohy
   const PROMPTS = {
     choice: { next: 'Které číslo bude v řadě následovat?', missing: 'Které číslo v řadě chybí?' },
@@ -315,6 +402,10 @@
   S.hiddenOk = function (ru, L, hidden, per) {
     const vis = i => !hidden.includes(i);
     if (ru.hideMin && hidden.some(h => h < ru.hideMin)) return false;
+    if (ru.repeats && hidden.length > 1) { // „9, _, 9, 1, _, 1“ jde číst i jako 9, 9, 9, 1, 1, 1 – musí zůstat vidět aspoň dvě dvojice sousedů
+      let pairs = 0; for (let i = 0; i < L - 1; i++) if (vis(i) && vis(i + 1)) pairs++;
+      if (pairs < 2) return false;
+    }
     if (ru.opPeriod) { // kroky se střídají: každý druh kroku musí být vidět aspoň dvakrát
       const cnt = Array(ru.opPeriod).fill(0);
       for (let i = 0; i < L - 1; i++) if (vis(i) && vis(i + 1)) cnt[i % ru.opPeriod]++;
@@ -352,19 +443,20 @@
     for (let i = 0; i < 80; i++) {
       const s = (seed + i * 7919) >>> 0, r = new LO.Rng(s);
       const ru = pickWeighted(r, rules);
+      const mx = S.maxFor(ru, grade);
       const vs = variants.filter(v => S.variantOk(ru, v, grade));
       if (!vs.length) continue;
       const variant = r.pick(vs);
-      let n = variant === 'wrong' ? (grade === 2 ? 7 : 8) : variant === 'two' && ru.opPeriod ? 8 : 7;
+      let n = variant === 'wrong' ? (grade === 3 ? 8 : 7) : variant === 'two' && ru.opPeriod ? 8 : 7;
       if (ru.nFor && ru.nFor(variant)) n = ru.nFor(variant);
       else if (ru.id === 'dve_rady') n = r.pick([7, 8]); // u "pokračuj" ať se pokračuje v obou řadách
       let res;
       try { res = ru.make(r, grade, n); } catch (e) { continue; }
       const seq = res.seq, L = seq.length;
       if (L < (variant === 'wrong' ? 7 : (ru.minLen || 6))) continue;
-      if (!seq.every(x => Number.isInteger(x) && x >= 0 && x <= max)) continue;
+      if (!seq.every(x => Number.isInteger(x) && x >= 0 && x <= mx)) continue;
       const ops = res.ops === null ? null : (res.ops || opsOf(seq));
-      const t = { kind: 'series', seed: s, grade, period: res.period || ru.period || null, rule: ru.id, ruleName: ru.name, topic: ru.topic, variant, seq, ops, mode: cfg.mode };
+      const t = { kind: 'series', seed: s, grade, max: mx, period: res.period || ru.period || null, rule: ru.id, ruleName: ru.name, topic: ru.topic, variant, seq, ops, mode: cfg.mode };
       if (variant === 'wrong') {
         const p = r.int(2, L - 3); // chyba nikdy na kraji – musí jít poznat z obou stran
         const step = Math.abs(seq[p] - seq[p - 1]);
@@ -372,7 +464,7 @@
         let wv = -1;
         for (let k = 0; k < 25; k++) {
           const v = seq[p] + r.pick(mags) * (r.chance(0.5) ? 1 : -1);
-          if (v >= 0 && v <= max && !seq.includes(v)) { wv = v; break; }
+          if (v >= 0 && v <= mx && !seq.includes(v)) { wv = v; break; }
         }
         if (wv < 0) continue;
         t.shown = seq.map((x, j) => j === p ? wv : x);
@@ -404,7 +496,10 @@
         if (h >= 2) extra.push(prev + (prev - seq[h - 2]));   // "stejný krok jako naposled"
         if (step > 1) extra.push(ans + step, ans - step);
         if (step >= 10) extra.push(ans + 10, ans - 10);
-        const fin = LO.finalize(r, { prompt: t.prompt, correct: LO.numOpt(ans), distractors: LO.numberDistractors(r, ans, { min: 0, max, extra }), sortNumeric: true, explanation: t.explanation, optKind: 'num' });
+        const must = [];
+        if (ru.repeats) must.push(...new Set(seq.filter(x => x !== ans))); // u opakování ať jsou v možnostech i ostatní čísla skupiny
+        if (ru.lattice) { const st = ru.lattice === 'step' ? step : ru.lattice; [-3, -2, -1, 1, 2, 3].forEach(m => { const x = ans + m * st; if (x >= 0 && x <= mx) must.push(x); }); }
+        const fin = LO.finalize(r, { prompt: t.prompt, correct: LO.numOpt(ans), distractors: LO.numberDistractors(r, ans, { min: 0, max: mx, extra, must: must.slice(0, 6) }), sortNumeric: true, explanation: t.explanation, optKind: 'num' });
         t.options = fin.options; t.answer = fin.answer;
       }
       return t;

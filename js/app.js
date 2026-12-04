@@ -3,11 +3,13 @@
 (function () {
   const $app = document.getElementById('app');
   const LEVELS = {
+    0: { name: '1. třída', gen: '1. třídy', sub: 'jako kategorie A1' },
     1: { name: '2. třída', gen: '2. třídy', sub: 'jako kategorie A2' },
     2: { name: '3. třída', gen: '3. třídy', sub: 'jako kategorie A' },
     3: { name: 'Těžší', gen: 'úrovně Těžší', sub: 'náročné úlohy z kat. A' },
   };
   const PRESETS = [
+    { id: 'a1', name: 'Test jako A1', sub: '1. třída · 20 úloh · 20 minut', n: 20, minutes: 20, mix: { 0: 14, 1: 6 } },
     { id: 'a2', name: 'Test jako A2', sub: '2. třída · 25 úloh · 20 minut', n: 25, minutes: 20, mix: { 1: 14, 2: 9, 3: 2 } },
     { id: 'a', name: 'Test jako A', sub: '3.–5. třída · 25 úloh · 30 minut', n: 25, minutes: 30, mix: { 1: 6, 2: 12, 3: 7 } },
     { id: 'mini', name: 'Krátký test', sub: '10 úloh · 10 minut', n: 10, minutes: 10, mix: { 1: 5, 2: 4, 3: 1 } },
@@ -28,7 +30,7 @@
   if (!isObj(store.prefs)) store.prefs = {};
   // typy, které už neexistují (po aktualizaci), z nastavení vyhodíme
   if (Array.isArray(store.prefs.types)) store.prefs.types = store.prefs.types.filter(id => LO.typeById(id)); else delete store.prefs.types;
-  if (![1, 2, 3].includes(store.prefs.level)) delete store.prefs.level;
+  if (![0, 1, 2, 3].includes(store.prefs.level)) delete store.prefs.level;
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* bez úložiště */ } };
   const record = (type, ok) => { const s = store.byType[type] = store.byType[type] || { ok: 0, total: 0 }; s.total++; if (ok) s.ok++; save(); };
 
@@ -68,7 +70,7 @@
   }
 
   const speakExplBtn = '<button class="speak small" data-act="speakExpl" title="Přečíst vysvětlení nahlas">🔊</button>';
-  const levelStars = L => `<span class="stars" title="obtížnost ${L} ze 3">${'★'.repeat(L)}${'☆'.repeat(3 - L)}</span>`;
+  const levelStars = L => L === 0 ? '<span class="stars" title="1. třída">🌱</span>' : `<span class="stars" title="obtížnost ${L} ze 3">${'★'.repeat(L)}${'☆'.repeat(3 - L)}</span>`;
 
   function taskHTML(task, o = {}) {
     const type = LO.typeById(task.type);
@@ -104,10 +106,11 @@
         <p>Úlohy jako v <b>Logické olympiádě</b> (Mensa ČR): řady, tabulky, skryté slovo, zrcadlo, kostky, sudoku a další. Každá úloha má 8 možností a jen jedna je správná.</p>
         <div class="big-actions">
           <button class="big" data-go="practiceSetup"><span>🎯</span><b>Trénink</b><small>úlohu po úloze, s vysvětlením</small></button>
+          <button class="big" data-act="startTest" data-id="a1"><span>🌱</span><b>Test jako A1</b><small>1. třída · 20 úloh · 20 min</small></button>
           <button class="big" data-act="startTest" data-id="a2"><span>⏱️</span><b>Test jako A2</b><small>2. třída · 25 úloh · 20 min</small></button>
           <button class="big" data-act="startTest" data-id="a"><span>🏆</span><b>Test jako A</b><small>3.–5. třída · 25 úloh · 30 min</small></button>
-          <button class="big series" data-go="seriesSetup"><span>🔢</span><b>Řady</b><small>číselné řady podle učiva 2. a 3. třídy</small></button>
-          <button class="big series" data-go="wordSetup"><span>📖</span><b>Slovní úlohy</b><small>úlohy z příběhů podle učiva 2. a 3. třídy</small></button>
+          <button class="big series" data-go="seriesSetup"><span>🔢</span><b>Řady</b><small>číselné řady podle učiva 1.–3. třídy</small></button>
+          <button class="big series" data-go="wordSetup"><span>📖</span><b>Slovní úlohy</b><small>úlohy z příběhů podle učiva 1.–3. třídy</small></button>
           <button class="big pre" data-go="preSetup"><span>🧸</span><b>Předškoláci</b><small>obrázkové úlohy pro děti 5–7 let: před zápisem i v 1. třídě</small></button>
         </div>
         ${last ? `<p class="last">Poslední test: <b>${esc(last.name)}</b> – ${last.correct} z ${last.n} správně (${last.points} z ${last.max} bodů), ${new Date(last.date).toLocaleDateString('cs-CZ')}.</p>` : ''}
@@ -130,13 +133,13 @@
   V.practiceSetup = function () {
     S = { mode: 'setup' };
     const p = store.prefs;
-    const lvl = p.level || 1;
+    const lvl = p.level ?? 1;
     const sel = new Set(p.types || LO.TYPES.map(t => t.id));
     $app.innerHTML = `
       <section class="card">
         <h1>🎯 Trénink</h1>
         <h3>1. Jak těžké úlohy?</h3>
-        <div class="levels">${[1, 2, 3].map(L => `<button class="lvl ${L === lvl ? 'on' : ''}" data-act="setLevel" data-l="${L}">${levelStars(L)}<b>${LEVELS[L].name}</b><small>${LEVELS[L].sub}</small></button>`).join('')}</div>
+        <div class="levels four">${[0, 1, 2, 3].map(L => `<button class="lvl ${L === lvl ? 'on' : ''}" data-act="setLevel" data-l="${L}">${levelStars(L)}<b>${LEVELS[L].name}</b><small>${LEVELS[L].sub}</small></button>`).join('')}</div>
         <h3>2. Které typy úloh? <button class="link" data-act="allTypes">vybrat vše</button> · <button class="link" data-act="noTypes">zrušit vše</button></h3>
         <div class="typechips">${LO.TYPES.map(t => `<button class="tchip ${sel.has(t.id) ? 'on' : ''}" data-act="toggleType" data-id="${t.id}" title="${esc(t.desc)}">${t.icon} ${t.name}${t.levels.includes(lvl) ? '' : ' <small>(od ' + LEVELS[t.levels[0]].gen + ')</small>'}</button>`).join('')}</div>
         <div class="actions"><button class="btn primary big-btn" data-act="startPractice">Začít trénink ➜</button></div>
@@ -202,19 +205,24 @@
       <section class="card">
         <h1>⏱️ Zkušební test</h1>
         <p>Test běží na čas jako skutečné základní kolo. Mezi úlohami se dá přeskakovat a odpověď změnit. Na konci uvidíš body a vysvětlení. Za chybu se body neodečítají, tak vždy něco vyber!</p>
-        <div class="presets">${PRESETS.map(p => `<button class="big" data-act="startTest" data-id="${p.id}"><span>${p.id === 'a2' ? '🥈' : p.id === 'a' ? '🏆' : '⚡'}</span><b>${p.name}</b><small>${p.sub}</small></button>`).join('')}</div>
+        <div class="presets">${PRESETS.map(p => `<button class="big" data-act="startTest" data-id="${p.id}"><span>${p.id === 'a1' ? '🌱' : p.id === 'a2' ? '🥈' : p.id === 'a' ? '🏆' : '⚡'}</span><b>${p.name}</b><small>${p.sub}</small></button>`).join('')}</div>
         <p class="muted">Body: lehká úloha 1 bod, střední 2 body, těžká 3 body. Počet úloh a rozložení obtížnosti jsou odhad – oficiálně se zveřejňuje jen délka testu.</p>
       </section>`;
   };
   function startTest(id) {
     const p = PRESETS.find(x => x.id === id);
     const tasks = [];
-    for (const L of [1, 2, 3]) {
-      const types = LO.TYPES.filter(t => t.levels.includes(L));
+    // v testu A1 se úlohy 2. třídy berou jen z typů, které jsou ve 2. třídě opravdu těžší
+    const SAME01 = ['ramecek', 'zrcadlo', 'kostky', 'poradi'];
+    const seen = new Set(), sig = t => t.type + t.stimulus + t.options[t.answer];
+    for (const L of [0, 1, 2, 3]) {
+      const types = LO.TYPES.filter(t => t.levels.includes(L) && !(p.id === 'a1' && L === 1 && SAME01.includes(t.id)));
       let pool = [];
-      for (let c = 0; c < p.mix[L]; c++) {
+      for (let c = 0; c < (p.mix[L] || 0); c++) {
         if (!pool.length) pool = new LO.Rng(LO.newSeed()).shuffle(types);
-        tasks.push(LO.makeTask(pool.pop().id, L, LO.newSeed()));
+        const id = pool.pop().id;
+        let t; for (let k = 0; k < 20; k++) { t = LO.makeTask(id, L, LO.newSeed()); if (!seen.has(sig(t))) break; } // žádná úloha dvakrát
+        seen.add(sig(t)); tasks.push(t);
       }
     }
     S = { mode: 'test', preset: p, tasks, answers: Array(tasks.length).fill(null), cur: 0, start: Date.now(), end: Date.now() + p.minutes * 60000, finished: false };
@@ -257,7 +265,7 @@
     S.used = Math.round((Math.min(Date.now(), S.end) - S.start) / 1000) * 1000;
     let points = 0, max = 0, correct = 0;
     // nevyplněné úlohy se do statistik typů nepočítají (nejsou důkazem, že typ nejde)
-    S.tasks.forEach((t, i) => { const ok = S.answers[i] === t.answer; max += t.level; if (ok) { points += t.level; correct++; } if (S.answers[i] !== null) record(t.type, ok); });
+    S.tasks.forEach((t, i) => { const ok = S.answers[i] === t.answer; max += Math.max(1, t.level); if (ok) { points += Math.max(1, t.level); correct++; } if (S.answers[i] !== null) record(t.type, ok); });
     S.result = { points, max, correct, n: S.tasks.length };
     if (S.answers.some(a => a !== null)) store.tests.push({ date: new Date().toISOString(), id: S.preset.id, name: S.preset.name, points, max, correct, n: S.tasks.length, secs: S.used / 1000 });
     if (store.tests.length > 100) store.tests = store.tests.slice(-100);
@@ -374,11 +382,11 @@
     startPractice() {
       const types = store.prefs.types || LO.TYPES.map(t => t.id);
       if (!types.length) { alert('Vyber aspoň jeden typ úloh.'); return; }
-      startPractice(types, store.prefs.level || 1);
+      startPractice(types, store.prefs.level ?? 1);
     },
     practiceType(el) {
       closeModal();
-      const t = LO.typeById(el.dataset.id), lvl = el.dataset.l ? +el.dataset.l : (store.prefs.level || 1);
+      const t = LO.typeById(el.dataset.id), lvl = el.dataset.l ? +el.dataset.l : (store.prefs.level ?? 1);
       startPractice([t.id], t.levels.includes(lvl) ? lvl : t.levels[0]);
       window.scrollTo(0, 0);
     },

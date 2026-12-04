@@ -4,7 +4,7 @@
   const app = LO.app, WD = LO.word, V = app.V, A = app.A, esc = app.esc;
   const $app = document.getElementById('app');
   const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
-  const GRADES = { 2: { name: '2. třída', sub: 'čísla do 100' }, 3: { name: '3. třída', sub: 'čísla do 1000' } };
+  const GRADES = { 1: { name: '1. třída', sub: 'čísla do 20, bez násobení' }, 2: { name: '2. třída', sub: 'čísla do 100' }, 3: { name: '3. třída', sub: 'čísla do 1000' } };
   const TOUCH = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
 
   // ---------- úložiště: store.word = { byTpl: {'g2:soucet': {ok,total}}, runs: [...] }
@@ -14,7 +14,7 @@
     if (!isObj(st.word)) st.word = {};
     if (!isObj(st.word.byTpl)) st.word.byTpl = {};
     Object.keys(st.word.byTpl).forEach(k => {
-      const v = st.word.byTpl[k], m = /^g([23]):(.+)$/.exec(k);
+      const v = st.word.byTpl[k], m = /^g([123]):(.+)$/.exec(k);
       if (!m || !isObj(v) || !Number.isFinite(v.ok) || !Number.isFinite(v.total) || !WD.TEMPLATES.some(t => t.id === m[2])) delete st.word.byTpl[k];
     });
     if (!Array.isArray(st.word.runs)) st.word.runs = [];
@@ -25,7 +25,7 @@
     const p = app.store().prefs;
     if (!isObj(p.word)) p.word = {};
     const s = p.word;
-    if (![2, 3].includes(s.grade)) s.grade = 2;
+    if (![1, 2, 3].includes(s.grade)) s.grade = 2;
     if (!Array.isArray(s.topics)) s.topics = Object.keys(WD.TOPICS);
     s.topics = s.topics.filter(t => WD.TOPICS[t]);
     if (!['choice', 'type'].includes(s.mode)) s.mode = 'type';
@@ -48,7 +48,7 @@
         <h1>📖 Slovní úlohy</h1>
         <p>Úlohy jako ve škole: přečti si příběh, zjisti, co se ptá, a spočítej to. Po každé úloze uvidíš výpočet krok za krokem a odpověď celou větou.</p>
         <h3>Do které třídy chodíš?</h3>
-        <div class="levels two">${[2, 3].map(g => `<button class="lvl ${p.grade === g ? 'on' : ''}" data-act="wGrade" data-g="${g}"><b>${GRADES[g].name}</b><small>${GRADES[g].sub}</small></button>`).join('')}</div>
+        <div class="levels">${[1, 2, 3].map(g => `<button class="lvl ${p.grade === g ? 'on' : ''}" data-act="wGrade" data-g="${g}"><b>${GRADES[g].name}</b><small>${GRADES[g].sub}</small></button>`).join('')}</div>
         <h3>Co chceš procvičovat? <button class="link" data-act="wTopicsAll">vybrat vše</button> · <button class="link" data-act="wTopicsNone">zrušit výběr</button></h3>
         <div class="typechips">${Object.entries(WD.TOPICS).filter(([id]) => avail(id)).map(([id, t]) => chip('wTopic', id, p.topics.includes(id), `${t.icon} ${t.name}`)).join('')}</div>
         <h3>Jak chceš odpovídat?</h3>
@@ -76,7 +76,8 @@
     const S = app.getS();
     S.i++;
     // stejná úloha se v jedné sérii nesmí opakovat
-    let t; for (let k = 0; k < 25; k++) { t = WD.make(S.cfg, LO.newSeed()); if (!S.seen.has(t.prompt)) break; }
+    const prevTpl = S.task && S.task.tpl;
+    let t; for (let k = 0; k < 25; k++) { t = WD.make(S.cfg, LO.newSeed()); if (!S.seen.has(t.prompt) && (t.tpl !== prevTpl || S.cfg.tplId || k > 12)) break; } // ne stejný typ úlohy dvakrát za sebou
     S.seen.add(t.prompt); S.task = t;
     S.tried = new Set(); S.done = false; S.counted = false; S.fb = ''; S.val = ''; S.bad = false; S.shownAt = Date.now();
     app.armDelay();
@@ -160,7 +161,7 @@
     } else {
       S.streak = 0;
       const num = parseInt(given, 10);
-      const trap = t.traps && t.traps.includes(num) ? ' Takový výsledek vyjde, když se počítá jinak, než se v úloze děje – zkontroluj, jestli se má sčítat, odčítat, násobit, nebo dělit.' : '';
+      const trap = t.traps && t.traps.includes(num) ? ` Takový výsledek vyjde, když se počítá jinak, než se v úloze děje – zkontroluj, jestli se má ${t.grade === 1 ? 'sčítat, nebo odčítat' : 'sčítat, odčítat, násobit, nebo dělit'}.` : '';
       S.fb = `<div class="fb try"><b>${esc(given)} to není.</b>${trap || ' Přečti si úlohu ještě jednou: co víme a na co se ptá?'}${t.hint ? `<p class="muted">💡 ${esc(t.hint)}</p>` : ''}</div>`;
       S.val = ''; S.bad = false; // špatnou odpověď smazat – klávesnice by k ní jinak připisovala
     }
@@ -287,7 +288,7 @@
   V.stats = function () {
     origStats();
     const b = wst().byTpl, rows = [];
-    for (const g of [2, 3]) for (const t of WD.TEMPLATES) if (t.grades.includes(g)) { const s = b[key(g, t.id)]; if (s && s.total) rows.push({ g, t, s }); }
+    for (const g of [1, 2, 3]) for (const t of WD.TEMPLATES) if (t.grades.includes(g)) { const s = b[key(g, t.id)]; if (s && s.total) rows.push({ g, t, s }); }
     const weak = rows.filter(x => x.s.total >= 3 && x.s.ok < x.s.total).sort((a, c) => a.s.ok / a.s.total - c.s.ok / c.s.total).slice(0, 3);
     const runs = wst().runs.slice(-10).reverse();
     const sec = document.createElement('section');

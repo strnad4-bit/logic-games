@@ -1,5 +1,6 @@
 'use strict';
-// Samostatná trénovací linka "Slovní úlohy" podle učiva 2. a 3. třídy ZŠ.
+// Samostatná trénovací linka "Slovní úlohy" podle učiva 1., 2. a 3. třídy ZŠ.
+// 1. třída = obor do 20 bez násobení (vlastní šablony s koncovkou 1; náročnější jsou typem úlohy, ne velikostí čísel).
 // 2. třída = obor do 100 (násobilka 2, 3, 4, 5, 10), 3. třída = obor do 1000 (celá násobilka).
 // Typy úloh podle běžného členění v české didaktice: jednoduché (součet, přidání, odebrání,
 // porovnání rozdílem, o n více/méně, nepřímo formulované, násobení, dělení na části / podle obsahu,
@@ -9,7 +10,7 @@
 // realistická čísla a situace, násobilka a dělení jen v rozsahu ročníku, 8 nových typů úloh.
 (function () {
   const W = LO.word = {};
-  W.MAX = { 2: 100, 3: 1000 };
+  W.MAX = { 1: 20, 2: 100, 3: 1000 };
 
   W.TOPICS = {
     scitani: { name: 'Sčítání a odčítání', icon: '➕' },
@@ -677,6 +678,226 @@
         steps: [step(p, '·', s)], odp: `${A.n} ${v(A, 'vyšel')} ${cnt(p * s, U.schod, 'acc')}.`, traps: [(p + 1) * s, (p - 1) * s],
         hint: `Z přízemí do ${p}. patra ${jeJsou(p)} to ${cnt(p, U.usek)} schodů.`,
       });
+    },
+  });
+
+  // ======================= 1. TŘÍDA (obor do 20, bez násobení)
+  // malé počty – i jídlo je tu v pořádku
+  const ITEM1 = [NOUNS.jablko, NOUNS.hruska, NOUNS.bonbon, NOUNS.kulicka, NOUNS.pastelka, NOUNS.nalepka, NOUNS.kastan, NOUNS.koralek, NOUNS.karticka, NOUNS.autícko];
+  const item1 = r => r.pick(ITEM1);
+  // věci za pár korun (do 20 Kč)
+  const BUY1 = [{ n: 'rohlík', a: 'rohlík', r: [2, 4] }, { n: 'lízátko', a: 'lízátko', r: [3, 8] }, { n: 'guma', a: 'gumu', r: [4, 9] }, { n: 'tužka', a: 'tužku', r: [5, 10] },
+    { n: 'sešit', a: 'sešit', r: [8, 15] }, { n: 'jogurt', a: 'jogurt', r: [7, 12] }, { n: 'pohlednice', a: 'pohlednici', r: [5, 10] }, { n: 'balonek', a: 'balonek', r: [3, 9] }];
+  const price1 = (r, b) => r.int(...b.r);
+  tpl({
+    id: 'soucet1', topic: 'scitani', grades: [1], name: 'Kolik dohromady',
+    make(r, g) {
+      const [A, B] = two(r), w = item1(r), a = r.int(3, 12), b = r.int(2, 20 - a);
+      return out({ text: [`${A.n} má ${cnt(a, w, 'acc')}.`, `${B.n} má ${cnt(b, w, 'acc')}.`], q: `Kolik ${w.g} mají dohromady?`, steps: [step(a, '+', b)], odp: `Dohromady mají ${cnt(a + b, w, 'acc')}.`, traps: [Math.abs(a - b)] });
+    },
+  });
+  tpl({
+    id: 'pridani1', topic: 'scitani', grades: [1], name: 'Přidání',
+    make(r, g) {
+      const A = r.pick(KIDS), w = item1(r), a = r.int(4, 15), b = r.int(2, Math.min(9, 20 - a));
+      const who = r.pick(w.food || w === NOUNS.kastan ? ['od babičky', 'od kamaráda', 'od táty', 'od dědy'] : ['od babičky', 'od kamaráda', 'k narozeninám', 'od táty']);
+      return out({ text: [`${A.n} ${v(A, 'měl')} ${cnt(a, w, 'acc')}.`, `Pak ${v(A, 'dostal')} ${who} ještě ${cnt(b, w, 'acc')}.`], q: `Kolik ${w.g} má ${A.n} teď?`, steps: [step(a, '+', b)], odp: `${A.n} má teď ${cnt(a + b, w, 'acc')}.`, traps: [a - b] });
+    },
+  });
+  tpl({
+    id: 'odebrani1', topic: 'scitani', grades: [1], name: 'Odebrání – kolik zbylo',
+    make(r, g) {
+      const A = r.pick(KIDS), w = item1(r), a = r.int(6, 20), b = r.int(2, a - 2);
+      const act = w.food ? `${cap(v(A, 'snědl'))} ${cnt(b, w, 'acc')}` : r.chance(0.5) ? `${cap(v(A, 'rozdal'))} kamarádům ${cnt(b, w, 'acc')}` : `${cap(v(A, 'ztratil'))} ${cnt(b, w, 'acc')}`;
+      if (w.food && b > (w === NOUNS.bonbon ? 6 : 3)) throw new Error('moc jídla');
+      return out({ text: [`${A.n} ${v(A, 'měl')} ${cnt(a, w, 'acc')}.`, `${act}.`], q: `Kolik ${w.g} ${mu(A)} zbylo?`, steps: [step(a, '−', b)], odp: `${A.d} ${zbylo(a - b, w)} ${cnt(a - b, w)}.`, traps: [a + b] });
+    },
+  });
+  tpl({
+    id: 'kolik_vzal1', topic: 'scitani', grades: [1], name: 'Kolik si vzal (chybějící číslo)',
+    make(r, g) {
+      const A = r.pick(KIDS), w = item1(r), a = r.int(8, 20), c = r.int(2, a - 2);
+      return out({
+        text: [`V krabici ${jeJsou(a)} ${cnt(a, w)}.`, `${A.n} si ${v(A, 'vzal')} několik ${w.g}.`, `V krabici teď ${c >= 2 && c <= 4 ? 'zbývají' : 'zbývá'} ${cnt(c, w)}.`], q: `Kolik ${w.g} si ${A.n} ${v(A, 'vzal')}?`,
+        steps: [step(a, '−', c)], odp: `${A.n} si ${v(A, 'vzal')} ${cnt(a - c, w, 'acc')}.`, traps: [a + c], hint: 'Z krabice ubylo tolik, kolik je rozdíl mezi tím, co tam bylo, a tím, co zbylo.',
+      });
+    },
+  });
+  tpl({
+    id: 'predtim1', topic: 'scitani', grades: [1], name: 'Kolik měl předtím',
+    make(r, g) {
+      const A = r.pick(KIDS), w = item1(r), got = r.chance(0.5), c = r.int(got ? 6 : 3, got ? 20 : 15), b = r.int(2, got ? c - 2 : Math.min(9, 20 - c));
+      const lost = w.food ? 'snědl' : 'ztratil'; // jídlo se sní, neztrácí
+      if (w.food && !got && b > (w === NOUNS.bonbon ? 6 : 3)) throw new Error('moc jídla');
+      const before = got ? c - b : c + b;
+      return out({
+        text: [`${A.n} ${got ? v(A, 'dostal') : v(A, lost)} ${cnt(b, w, 'acc')}.`, `Teď má ${cnt(c, w, 'acc')}.`], q: `Kolik ${w.g} ${v(A, 'měl')} předtím?`,
+        steps: [step(c, got ? '−' : '+', b)], odp: `Předtím ${v(A, 'měl')} ${cnt(before, w, 'acc')}.`, traps: [got ? c + b : c - b],
+        hint: got ? `${A.n} ${v(A, 'dostal')}, takže předtím ${v(A, 'měl')} méně – odčítáme.` : `${A.n} ${v(A, lost)}, takže předtím ${v(A, 'měl')} víc – sčítáme.`,
+      });
+    },
+  });
+  tpl({
+    id: 'o_kolik1', topic: 'porovnani', grades: [1], name: 'O kolik více / méně',
+    make(r, g) {
+      const [A, B] = two(r), w = item1(r), a = r.int(2, 15), b = r.int(a + 1, Math.min(20, a + 9)), more = r.chance(0.5);
+      return out({
+        text: [`${A.n} má ${cnt(a, w, 'acc')}.`, `${B.n} má ${cnt(b, w, 'acc')}.`], q: more ? `O kolik ${w.g} má ${B.n} více než ${A.n}?` : `O kolik ${w.g} má ${A.n} méně než ${B.n}?`,
+        steps: [step(b, '−', a)], odp: more ? `${B.n} má o ${cnt(b - a, w, 'acc')} více než ${A.n}.` : `${A.n} má o ${cnt(b - a, w, 'acc')} méně než ${B.n}.`, traps: [a + b > 20 ? b : a + b],
+        hint: '„O kolik více / méně“ zjistíme odčítáním: větší číslo minus menší.',
+      });
+    },
+  });
+  tpl({
+    id: 'o_n_vice1', topic: 'porovnani', grades: [1], name: 'O několik více / méně',
+    make(r, g) {
+      const [A, B] = two(r), w = item1(r), more = r.chance(0.5), a = r.int(more ? 3 : 6, more ? 15 : 20), d = r.int(2, Math.min(9, more ? 20 - a : a - 1));
+      return out({ text: [`${A.n} má ${cnt(a, w, 'acc')}.`, `${B.n} má o ${cnt(d, w, 'acc')} ${more ? 'více' : 'méně'}.`], q: `Kolik ${w.g} má ${B.n}?`, steps: [step(a, more ? '+' : '−', d)], odp: `${B.n} má ${cnt(more ? a + d : a - d, w, 'acc')}.`, traps: [more ? a - d : (a + d > 20 ? d : a + d), d] });
+    },
+  });
+  tpl({
+    id: 'neprimo1', topic: 'porovnani', grades: [1], name: 'Nepřímo formulovaná (pozor na slovo „více“)',
+    make(r, g) {
+      const [A, B] = two(r), w = item1(r), more = r.chance(0.5), b = r.int(more ? 6 : 3, more ? 20 : 15), d = r.int(2, Math.min(8, more ? b - 1 : 20 - b));
+      const ans = more ? b - d : b + d;
+      return out({
+        text: [`${B.n} má ${cnt(b, w, 'acc')}.`, `To je o ${cnt(d, w, 'acc')} ${more ? 'více' : 'méně'}, než má ${A.n}.`], q: `Kolik ${w.g} má ${A.n}?`,
+        steps: [step(b, more ? '−' : '+', d)], odp: `${A.n} má ${cnt(ans, w, 'acc')}.`, traps: [more ? (b + d > 20 ? d : b + d) : b - d],
+        hint: more ? `Pozor: ${B.n} má víc, takže ${A.n} má méně – odčítáme.` : `Pozor: ${B.n} má méně, takže ${A.n} má víc – sčítáme.`,
+      });
+    },
+  });
+  tpl({
+    id: 'nakup1', topic: 'penize', grades: [1], name: 'Nákup – kolik zbylo',
+    make(r, g) {
+      const A = r.pick(KIDS), it = r.pick(BUY1), price = price1(r, it), money = r.pick([10, 20].filter(x => x > price));
+      if (!money) throw new Error('rozsah');
+      const rest = money - price;
+      return out({ text: [`${A.n} ${v(A, 'měl')} v peněžence ${money} Kč.`, `${cap(v(A, 'koupil'))} si ${it.a} za ${price} Kč.`], q: `Kolik korun ${mu(A)} zbylo?`, steps: [step(money, '−', price)], odp: `${A.d} ${zbylo(rest, KC)} ${rest} Kč.`, unit: 'Kč', traps: [money + price > 20 ? price : money + price] });
+    },
+  });
+  tpl({
+    id: 'dve_veci1', topic: 'penize', grades: [1], name: 'Kolik zaplatí za dvě věci',
+    make(r, g) {
+      const A = r.pick(KIDS), [i1, i2] = r.sample(BUY1, 2), p1 = price1(r, i1), p2 = price1(r, i2);
+      if (p1 + p2 > 20) throw new Error('rozsah');
+      return out({ text: [`${A.n} si ${v(A, 'koupil')} ${i1.a} za ${p1} Kč a ${i2.a} za ${p2} Kč.`], q: `Kolik korun ${v(A, 'zaplatil')} celkem?`, steps: [step(p1, '+', p2)], odp: `${A.n} ${v(A, 'zaplatil')} celkem ${p1 + p2} Kč.`, unit: 'Kč', traps: [Math.abs(p1 - p2)] });
+    },
+  });
+  tpl({
+    id: 'kolik_chybi1', topic: 'penize', grades: [1], name: 'Kolik peněz chybí',
+    make(r, g) {
+      const A = r.pick(KIDS), it = r.pick(BUY1.filter(b => b.r[1] >= 8)), price = r.int(Math.max(8, it.r[0]), it.r[1] + 5), have = r.int(2, price - 2);
+      if (price > 20) throw new Error('rozsah');
+      return out({ text: [`${A.n} chce koupit ${it.a} za ${price} Kč.`, `V pokladničce má ${have} Kč.`], q: `Kolik korun ${mu(A)} ještě chybí?`, steps: [step(price, '−', have)], odp: `${A.d} ještě chybí ${price - have} Kč.`, unit: 'Kč', traps: [price + have > 20 ? have : price + have] });
+    },
+  });
+  tpl({
+    id: 'drazsi1', topic: 'penize', grades: [1], name: 'O kolik dražší / levnější',
+    make(r, g) {
+      // obě ceny z rozumného rozsahu daných věcí (žádná guma za 2 Kč)
+      const [i1, i2] = r.sample(BUY1, 2), p1 = price1(r, i1), p2 = price1(r, i2);
+      if (p1 === p2) throw new Error('stejná cena');
+      const more = p2 > p1, d = Math.abs(p2 - p1);
+      return out({
+        text: [`${cap(i1.n)} stojí ${p1} Kč.`, `${cap(i2.n)} je o ${d} Kč ${more ? 'dražší' : 'levnější'}.`], q: `Kolik korun stojí ${i2.n}?`,
+        steps: [step(p1, more ? '+' : '−', d)], odp: `${cap(i2.n)} stojí ${p2} Kč.`, unit: 'Kč', traps: [more ? p1 - d : (p1 + d > 20 ? d : p1 + d)], hint: more ? 'Dražší = víc korun – sčítáme.' : 'Levnější = méně korun – odčítáme.',
+      });
+    },
+  });
+  tpl({
+    id: 'hodiny1', topic: 'cas', grades: [1], name: 'Jak dlouho to trvalo (celé hodiny)',
+    make(r, g) {
+      const [what, gf, dm] = r.pick([['Výlet', 0, 4], ['Trénink', 0, 2], ['Návštěva u babičky', 1, 4], ['Hra na hřišti', 1, 3]]), d = r.int(1, dm), s0 = r.int(7, 12 - d);
+      return out({
+        text: [`${what} začal${gf ? 'a' : ''} ${vVe(s0)} ${s0} hodin a skončil${gf ? 'a' : ''} ${vVe(s0 + d)} ${s0 + d} hodin.`],
+        q: 'Kolik hodin to trvalo?', steps: [step(s0 + d, '−', s0)], odp: `Trvalo to ${cnt(d, U.hodina, 'acc')}.`, unit: 'h', traps: [s0 + d, s0],
+      });
+    },
+  });
+  tpl({
+    id: 'provazek1', topic: 'jednotky', grades: [1], name: 'Kolik zbylo (centimetry)',
+    make(r, g) {
+      const A = r.pick(KIDS), a = r.int(10, 20), b = r.int(2, a - 3), [what, verb] = r.pick([['Provázek', 'ustřihl'], ['Stužka', 'ustřihl'], ['Proužek papíru', 'ustřihl']]);
+      return out({
+        text: [`${what} ${what === 'Stužka' ? 'měřila' : 'měřil'} ${a} cm.`, `${A.n} z ${what === 'Stužka' ? 'ní' : 'něj'} ${v(A, verb)} ${b} cm.`], q: `Kolik centimetrů ${what === 'Stužka' ? 'stužky' : what === 'Provázek' ? 'provázku' : 'proužku'} zbylo?`,
+        steps: [step(a, '−', b)], odp: `${vb(a - b, 'Zbyl', 'Zbyly', 'Zbylo')} ${a - b} cm.`, unit: 'cm', traps: [a + b > 20 ? b : a + b],
+      });
+    },
+  });
+  // děti na hřišti: shoda slovesa s počtem (1 dítě odešlo, 2 děti odešly, 5 dětí odešlo)
+  const DITE = { n1: 'dítě', a1: 'dítě', p: 'děti', g: 'dětí', gen: 'n' };
+  const vb = (n, one, few, many) => n === 1 ? one : n >= 2 && n <= 4 ? few : many;
+  tpl({
+    id: 'hriste1', topic: 'slozene', grades: [1], name: 'Přišli a odešli (dva kroky)',
+    make(r, g) {
+      const a = r.int(5, 15), b = r.int(2, a - 2), c = r.int(2, Math.min(9, 20 - a + b));
+      const res = a - b + c;
+      return out({
+        text: [`Na hřišti si ${vb(a, 'hrálo', 'hrály', 'hrálo')} ${cnt(a, DITE)}.`, `Domů ${vb(b, 'odešlo', 'odešly', 'odešlo')} ${cnt(b, DITE)} a pak ${vb(c, 'přišlo', 'přišly', 'přišlo')} ${cnt(c, DITE)}.`], q: 'Kolik dětí je teď na hřišti?',
+        steps: [step(a, '−', b), step(a - b, '+', c)], odp: `Na hřišti ${res >= 2 && res <= 4 ? 'jsou' : 'je'} teď ${cnt(res, DITE)}.`, traps: [a - b, a + c, a + b + c > 20 ? a - b - c : a + b + c].filter(x => x >= 0 && x <= 20),
+      });
+    },
+  });
+  tpl({
+    id: 'dostal_rozdal1', topic: 'slozene', grades: [1], name: 'Přidání a odebrání',
+    make(r, g) {
+      const A = r.pick(KIDS), w = item1(r), a = r.int(4, 12), b = r.int(2, Math.min(8, 20 - a)), c = r.int(2, a + b - 2);
+      return out({
+        text: [`${A.n} ${v(A, 'měl')} ${cnt(a, w, 'acc')}.`, `Ráno ${v(A, 'dostal')} ${cnt(b, w, 'acc')} a odpoledne ${v(A, 'rozdal')} ${cnt(c, w, 'acc')}.`], q: `Kolik ${w.g} má ${A.n} teď?`,
+        steps: [step(a, '+', b), step(a + b, '−', c)], odp: `${A.n} má teď ${cnt(a + b - c, w, 'acc')}.`, traps: [a + b, a - b + c].filter(x => x >= 0 && x <= 20),
+      });
+    },
+  });
+  tpl({
+    id: 'o_n_dohromady1', topic: 'slozene', grades: [1], name: 'O několik více – kolik dohromady',
+    make(r, g) {
+      const [A, B] = two(r), w = item1(r), a = r.int(2, 8), d = r.int(1, 4);
+      if (2 * a + d > 20) throw new Error('rozsah');
+      return out({
+        text: [`${A.n} má ${cnt(a, w, 'acc')}.`, `${B.n} má o ${cnt(d, w, 'acc')} více.`], q: `Kolik ${w.g} mají dohromady?`,
+        steps: [step(a, '+', d), step(a, '+', a + d)], odp: `Dohromady mají ${cnt(2 * a + d, w, 'acc')}.`, traps: [a + d, 2 * a], hint: `Nejdřív zjisti, kolik má ${B.n}, a pak sečti oba.`,
+      });
+    },
+  });
+  tpl({
+    id: 'nadbytecny1', topic: 'slozene', grades: [1], name: 'Úloha s údajem navíc',
+    make(r, g) {
+      const [A, B] = two(r); const w = item1(r); let w2; do { w2 = item1(r); } while (w2 === w);
+      const a = r.int(3, 12), x = r.int(2, 9), b = r.int(2, 20 - a);
+      return out({
+        text: [`${A.n} má ${cnt(a, w, 'acc')} a ${cnt(x, w2, 'acc')}.`, `${B.n} má ${cnt(b, w, 'acc')}.`], q: `Kolik ${w.g} mají ${A.n} a ${B.n} dohromady?`,
+        steps: [step(a, '+', b)], odp: `Dohromady mají ${cnt(a + b, w, 'acc')}.`, traps: [a + x, a + b + x <= 20 ? a + b + x : b + x], hint: `Pozor, údaj „${cnt(x, w2, 'acc')}“ tu je navíc – na ${w2.p} se neptáme.`,
+      });
+    },
+  });
+  tpl({
+    id: 'rada_deti1', topic: 'extra', grades: [1], name: 'Děti v řadě',
+    make(r, g) {
+      const A = r.pick(KIDS), p0 = r.int(2, 8), q0 = r.int(2, 8);
+      return out({
+        text: ['Děti stojí v jedné řadě za sebou.', `${A.n} je ${p0}. zepředu a ${q0}. zezadu.`], q: 'Kolik dětí stojí v řadě?',
+        steps: [step(p0, '+', q0), step(p0 + q0, '−', 1)], odp: `V řadě stojí ${cnt(p0 + q0 - 1, U.dite)}.`, traps: [p0 + q0, p0 + q0 + 1], hint: `${A.n} se počítá dvakrát – jednou zepředu a jednou zezadu. Proto odečteme 1.`,
+      });
+    },
+  });
+  tpl({
+    id: 'rezy1', topic: 'extra', grades: [1], name: 'Kolikrát řezat',
+    make(r, g) {
+      const k = r.int(3, 10), thing = r.pick(['Poleno', 'Kmen', 'Tyč']);
+      const KUS = { n1: 'kus', a1: 'kus', p: 'kusy', g: 'kusů' };
+      return out({ text: [`${thing} chceme rozřezat na ${cnt(k, KUS, 'acc')}.`], q: 'Kolikrát musíme řezat?', steps: [step(k, '−', 1)], odp: `Musíme řezat ${KRAT[k - 1] || (k - 1) + 'krát'}.`, traps: [k, k + 1], hint: 'Jedním řezem vzniknou 2 kusy, dvěma řezy 3 kusy… řezů je vždy o jeden méně než kusů.' });
+    },
+  });
+  tpl({
+    id: 'vek1', topic: 'extra', grades: [1], name: 'Věk',
+    make(r, g) {
+      const A = r.pick(KIDS), a = r.int(6, 8), kind = r.pick(['za', 'pred', 'sestra']);
+      if (kind === 'za') { const d = r.int(2, 9); return out({ text: [`${A.d} je teď ${cnt(a, U.rok)}.`], q: `Kolik let ${mu(A)} bude za ${cnt(d, U.rok, 'acc')}?`, steps: [step(a, '+', d)], odp: `Za ${cnt(d, U.rok, 'acc')} ${mu(A)} bude ${cnt(a + d, U.rok)}.`, unit: 'let', traps: [Math.abs(a - d)] }); }
+      if (kind === 'pred') { const d = r.int(2, 5), c = a + d; return out({ text: [`Za ${cnt(d, U.rok, 'acc')} bude ${A.d} ${cnt(c, U.rok)}.`], q: `Kolik let je ${A.d} teď?`, steps: [step(c, '−', d)], odp: `${A.d} je teď ${cnt(a, U.rok)}.`, unit: 'let', traps: [c + d], hint: 'Teď je méně než „za pár let“ – odčítáme.' }); }
+      const d = r.int(2, 5), older = r.chance(0.5), sis = older ? a + d : a - d;
+      if (sis < 1) throw new Error('rozsah');
+      return out({ text: [`${A.d} je ${cnt(a, U.rok)}.`, `${A.g === 'f' ? 'Její' : 'Jeho'} sestra je o ${cnt(d, U.rok, 'acc')} ${older ? 'starší' : 'mladší'}.`], q: 'Kolik let je sestře?', steps: [step(a, older ? '+' : '−', d)], odp: `Sestře ${sis === 1 ? 'je' : jeJsou(sis)} ${cnt(sis, U.rok)}.`, unit: 'let', traps: [older ? a - d : a + d] });
     },
   });
 

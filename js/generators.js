@@ -1,6 +1,7 @@
 'use strict';
 // Databáze typů úloh. Každý typ má generátor gen(rng, level) -> úloha s 8 možnostmi.
-// Úroveň 1 = 2. třída (kat. A2), 2 = 3. třída (kat. A), 3 = těžší (kat. A).
+// Úroveň 0 = 1. třída (kat. A1), 1 = 2. třída (kat. A2), 2 = 3. třída (kat. A), 3 = těžší (kat. A).
+// Úroveň 0 se tvoří jako úroveň 1 s příznakem o.a1 (jednodušší čísla a pravidla, bez násobení).
 (function () {
   const D = LO.draw;
   const T = LO.TYPES = [];
@@ -11,11 +12,24 @@
 
   // ---------------------------------------------------------------- 1. Číselné řady
   reg({
-    id: 'cisla', name: 'Číselné řady', icon: '🔢', levels: [1, 2, 3],
+    id: 'cisla', name: 'Číselné řady', icon: '🔢', levels: [0, 1, 2, 3],
     desc: 'Čísla jdou za sebou podle pravidla (přičítání, odčítání, střídání…). Najdi pravidlo a doplň číslo místo otazníku.',
-    gen(r, L) {
+    gen(r, L, o = {}) {
       const N = 6;
       const mk = f => Array.from({ length: N }, (_, i) => f(i));
+      if (o.a1) { // 1. třída: do 20, malé kroky
+        const kind = r.pick(['add', 'add', 'sub', 'alt']);
+        let seq, expl;
+        if (kind === 'add') { const k = r.int(1, 3), s0 = r.int(0, 20 - 5 * k); seq = mk(i => s0 + i * k); expl = `Každé další číslo je o ${k} větší.`; }
+        else if (kind === 'sub') { const k = r.int(1, 3), s0 = 5 * k + r.int(0, 20 - 5 * k); seq = mk(i => s0 - i * k); expl = `Každé další číslo je o ${k} menší.`; }
+        else { const a = r.int(1, 3); let b = r.int(1, 3); if (a === b) b = a === 3 ? 1 : a + 1; seq = [r.int(0, 5)]; for (let i = 1; i < N; i++) seq.push(seq[i - 1] + (i % 2 ? a : b)); expl = `Střídavě přičítáme ${a} a ${b}.`; }
+        const ans = seq[N - 1];
+        return LO.finalize(r, {
+          prompt: 'Které číslo patří místo otazníku?', stimulus: `<div class="seq">${seq.map((x, i) => i === N - 1 ? '<span class="q">?</span>' : `<span>${x}</span>`).join('')}</div>`, optKind: 'num', sortNumeric: true,
+          correct: num(ans), distractors: LO.numberDistractors(r, ans, { extra: [ans + 1, ans - 1, seq[N - 2] + (seq[N - 2] - seq[N - 3])], min: 0, max: 25 }),
+          explanation: `${expl} Místo otazníku patří ${ans}.`,
+        });
+      }
       const R = {
         add() { const k = r.int(L === 1 ? 1 : 2, L === 1 ? 5 : L === 2 ? 9 : 15), s = r.int(0, L === 1 ? 15 : 40); return { seq: mk(i => s + i * k), expl: `Každé další číslo je o ${k} větší.` }; },
         sub() { const k = r.int(2, L === 1 ? 4 : 9), s = k * (N - 1) + r.int(1, L === 1 ? 12 : 40); return { seq: mk(i => s - i * k), expl: `Každé další číslo je o ${k} menší.` }; },
@@ -71,10 +85,10 @@
   };
   const turnText = { 45: 'osminu otáčky (45°)', 90: 'čtvrt otáčky (90°)', 135: 'tři osminy otáčky (135°)' };
   reg({
-    id: 'rady', name: 'Obrázkové řady', icon: '➡️', levels: [1, 2, 3],
+    id: 'rady', name: 'Obrázkové řady', icon: '➡️', levels: [0, 1, 2, 3],
     desc: 'Obrázky se mění podle pravidla – otáčí se, přibývají, opakují se nebo se posouvají. Co bude dál?',
-    gen(r, L) {
-      const v = r.pick(L === 1 ? ['rot', 'count', 'cycle'] : L === 2 ? ['rot', 'cycle', 'dot', 'count'] : ['rot', 'cycle', 'dot2', 'dot']);
+    gen(r, L, o = {}) {
+      const v = r.pick(o.a1 ? ['count', 'cycle', 'rot'] : L === 1 ? ['rot', 'count', 'cycle'] : L === 2 ? ['rot', 'cycle', 'dot', 'count'] : ['rot', 'cycle', 'dot2', 'dot']);
       const n = L === 1 ? 4 : 5;
       const row = frames => `<div class="row">${frames.join('')}${D.qcell()}</div>`;
       const prompt = 'Který obrázek bude následovat místo otazníku?';
@@ -94,7 +108,7 @@
         });
       }
       if (v === 'count') {
-        const step = L === 1 ? 1 : r.pick([1, 2]);
+        const step = L === 1 && !o.a1 ? 1 : r.pick([1, 2]);
         const start = step === 1 ? r.int(1, 3) : 1;
         const kind = r.pick(['circle', 'star', 'heart', 'square', 'triangle']), col = r.pick(COLS);
         const frames = Array.from({ length: 4 }, (_, i) => D.cell(D.items(start + i * step, kind, col)));
@@ -157,17 +171,18 @@
 
   // ---------------------------------------------------------------- 3. Tabulka 3×3 (latinský čtverec)
   reg({
-    id: 'matice', name: 'Tabulka 3×3', icon: '🔳', levels: [1, 2, 3],
+    id: 'matice', name: 'Tabulka 3×3', icon: '🔳', levels: [0, 1, 2, 3],
     desc: 'V každém řádku i sloupci je každý tvar (barva, počet) právě jednou. Který obrázek chybí? (Typ z ukázky kategorie A2.)',
-    gen(r, L) {
+    gen(r, L, o = {}) {
       const shapes = r.sample(BASIC, 3);
       const colors = r.sample(COLS, 3);
+      const a1 = !!o.a1; // 1. třída: tvar a barva jdou spolu – sleduje se jen jedna věc
       const rp = r.shuffle([0, 1, 2]), cp = r.shuffle([0, 1, 2]);
       const A = (i, j) => (rp[i] + cp[j]) % 3, B = (i, j) => (rp[i] + 2 * cp[j]) % 3;
       const cperm = r.shuffle([0, 1, 2]);
-      const cellOf = (i, j) => L === 1 ? { s: A(i, j), n: 0, c: B(i, j) } : L === 2 ? { s: A(i, j), n: B(i, j), c: 0 } : { s: A(i, j), n: B(i, j), c: cperm[B(i, j)] };
+      const cellOf = (i, j) => a1 ? { s: A(i, j), n: 0, c: A(i, j) } : L === 1 ? { s: A(i, j), n: 0, c: B(i, j) } : L === 2 ? { s: A(i, j), n: B(i, j), c: 0 } : { s: A(i, j), n: B(i, j), c: cperm[B(i, j)] };
       const pic = o => D.items(o.n + 1, shapes[o.s], colors[o.c]);
-      const [qi, qj] = L === 1 ? [2, 2] : [r.int(0, 2), r.int(0, 2)];
+      const [qi, qj] = L === 1 && !a1 ? [2, 2] : [r.int(0, 2), r.int(0, 2)];
       let g = '';
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) {
         g += `<g transform="translate(${j * 100} ${i * 100})"><rect x="0" y="0" width="100" height="100" fill="${i === qi && j === qj ? '#fff8e1' : '#fff'}" stroke="#607d8b" stroke-width="2"/>${i === qi && j === qj ? D.qtext(50, 50) : pic(cellOf(i, j))}</g>`;
@@ -184,7 +199,7 @@
       }
       const dist = o => (o.s !== a.s) + (o.n !== a.n) + (o.c !== a.c);
       const ds = r.shuffle(combos).sort((x, y) => dist(x) - dist(y)).map(mk);
-      const what = L === 1 ? 'každý tvar a každá barva' : L === 2 ? 'každý tvar a každý počet' : 'každý tvar, každý počet i každá barva';
+      const what = a1 ? 'každý obrázek' : L === 1 ? 'každý tvar a každá barva' : L === 2 ? 'každý tvar a každý počet' : 'každý tvar, každý počet i každá barva';
       return LO.finalize(r, {
         prompt: 'Co patří místo otazníku?', stimulus: stim, correct: mk(a), distractors: ds,
         explanation: `V každém řádku i sloupci je ${what} právě jednou. Místo otazníku patří: ${L === 1 ? '' : (a.n + 1) + '× '}${D.desc(shapes[a.s], colors[a.c])}.`,
@@ -217,7 +232,7 @@
     ],
   };
   reg({
-    id: 'ramecek', name: 'Rámeček a obrázek', icon: '🖼️', levels: [1, 2, 3],
+    id: 'ramecek', name: 'Rámeček a obrázek', icon: '🖼️', levels: [0, 1, 2, 3],
     desc: 'Každé políčko je rámeček a malý obrázek uvnitř. V každém řádku i sloupci je každý rámeček i každý obrázek jen jednou. (Podle ukázky kategorie A, černobíle.)',
     gen(r, L) {
       const O = r.sample(FR.outer, 3), I = r.sample(FR.inner, 3), LN = r.sample(FR.lines, 3);
@@ -322,14 +337,14 @@
     return 0;
   };
   reg({
-    id: 'sudoku', name: 'Obrázkové sudoku', icon: '🟦', levels: [1, 2, 3],
+    id: 'sudoku', name: 'Obrázkové sudoku', icon: '🟦', levels: [0, 1, 2, 3],
     desc: 'V každém řádku, sloupci i čtverci 2×2 je každý obrázek právě jednou. Co patří na otazník?',
-    gen(r, L) {
+    gen(r, L, o = {}) {
       const base = [[0, 1, 2, 3], [2, 3, 0, 1], [1, 0, 3, 2], [3, 2, 1, 0]];
       const ord = () => { const o = []; r.shuffle([0, 1]).forEach(b => r.shuffle([0, 1]).forEach(x => o.push(b * 2 + x))); return o; };
       const ro = ord(), co = ord(), sym = r.shuffle([0, 1, 2, 3]), tr = r.chance(0.5);
       const sol = Array.from({ length: 4 }, (_, i) => Array.from({ length: 4 }, (_, j) => sym[tr ? base[co[j]][ro[i]] : base[ro[i]][co[j]]]));
-      const blanksN = L === 1 ? 4 : L === 2 ? 7 : 10;
+      const blanksN = o.a1 ? 3 : L === 1 ? 4 : L === 2 ? 7 : 10;
       let grid, q;
       for (let tries = 0; ; tries++) {
         if (tries > 300) throw new Error('sudoku');
@@ -362,7 +377,7 @@
       return LO.finalize(r, {
         prompt: 'Který obrázek patří místo otazníku?', stimulus: D.svg(244, 244, `<g transform="translate(2 2)">${g}</g>`, 'sudoku'),
         correct: opts[ans], distractors: [...opts.filter((_, v) => v !== ans), ...others],
-        explanation: `V každém řádku, sloupci i čtverci 2×2 je každý obrázek právě jednou. ${L === 1 ? 'Podívej se na řádek, sloupec i čtverec s otazníkem dohromady: zbude jen jeden obrázek, který v nich ještě není' : 'Doplň nejdřív políčka, kde je jasné, co tam patří, a pak to s otazníkem'} – je to ${D.desc(sh[ans], cl[ans])}.`,
+        explanation: `V každém řádku, sloupci i malém čtverci ze 4 políček je každý obrázek právě jednou. ${L === 1 ? 'Podívej se na řádek, sloupec i čtverec s otazníkem dohromady: zbude jen jeden obrázek, který v nich ještě není' : 'Doplň nejdřív políčka, kde je jasné, co tam patří, a pak to s otazníkem'} – je to ${D.desc(sh[ans], cl[ans])}.`,
       });
     },
   });
@@ -376,13 +391,13 @@
   ];
   LO._CHIRAL = CHIRAL; // kontroluje tests/selftest.html: zrcadlo nesmí jít získat otočením
   reg({
-    id: 'nepatri', name: 'Co sem nepatří?', icon: '🙃', levels: [1, 2, 3],
+    id: 'nepatri', name: 'Co sem nepatří?', icon: '🙃', levels: [0, 1, 2, 3],
     desc: 'Sedm obrázků má něco společného, jeden je jiný. Najdi ho.',
-    gen(r, L) {
-      const v = r.pick(L === 1 ? ['count', 'shape'] : L === 2 ? ['mirror', 'mirror', 'count'] : ['mirror', 'count']);
+    gen(r, L, o = {}) {
+      const v = r.pick(o.a1 ? ['shape', 'count', 'count'] : L === 1 ? ['count', 'shape'] : L === 2 ? ['mirror', 'mirror', 'count'] : ['mirror', 'count']);
       const cards = []; let odd, expl;
       if (v === 'count') {
-        const k = L === 1 ? r.int(3, 5) : L === 2 ? r.int(4, 6) : r.int(6, 8), ko = k + r.pick([-1, 1]);
+        const k = o.a1 ? r.int(2, 4) : L === 1 ? r.int(3, 5) : L === 2 ? r.int(4, 6) : r.int(6, 8), ko = k + r.pick([-1, 1]);
         odd = r.int(0, 7);
         for (let c = 0; c < 8; c++) {
           const cnt = c === odd ? ko : k;
@@ -397,7 +412,7 @@
         // každá barva právě dvakrát – jinak by "jediná modrá" byla taky obhajitelná odpověď
         const four = r.sample(COLS, 4), cc = r.shuffle([...four, ...four]);
         for (let c = 0; c < 8; c++) cards.push(D.shape(c === odd ? other : main, 50, 50, r.int(22, 34), { color: cc[c], rot: r.int(0, 11) * 30 }));
-        expl = `Všechny ostatní jsou ${D.SHAPES[main].pl} (různě velké, barevné a otočené), tento je ${D.SHAPES[other].name}.`;
+        expl = `Všechny ostatní jsou ${D.SHAPES[main].pl} (různě velké, barevné${main === 'circle' ? '' : ' a otočené'}), tento je ${D.SHAPES[other].name}.`;
       } else {
         const poly = L === 2 ? r.pick([CHIRAL[0], CHIRAL[2], CHIRAL[3]]) : r.pick(CHIRAL), col = r.pick(['blue', 'green', 'purple', 'red']);
         const scs = Array.from({ length: 8 }, () => L === 3 ? 0.75 + r.int(0, 6) * 0.05 : 1);
@@ -418,7 +433,7 @@
     rot180: (i, j, n) => [n - i, n - j], rot270: (i, j, n) => [n - j, i], tp: (i, j, n) => [j, i], atp: (i, j, n) => [n - j, n - i],
   };
   reg({
-    id: 'zrcadlo', name: 'Zrcadlo a otáčení', icon: '🪞', levels: [1, 2, 3],
+    id: 'zrcadlo', name: 'Zrcadlo a otáčení', icon: '🪞', levels: [0, 1, 2, 3],
     desc: 'Jak bude obrázek vypadat v zrcadle nebo po otočení?',
     gen(r, L) {
       const N = L === 1 ? 3 : 4, n = N - 1;
@@ -477,16 +492,21 @@
       <path d="M20,64 Q65,82 110,64" fill="#d7ccc8" stroke="#5d4037" stroke-width="2"/><path d="M150,64 Q195,82 240,64" fill="#d7ccc8" stroke="#5d4037" stroke-width="2"/>${txt(left, 65)}${txt(right, 195)}`, 'scale');
   };
   reg({
-    id: 'vahy', name: 'Obrázkové rovnice a váhy', icon: '⚖️', levels: [1, 2, 3],
+    id: 'vahy', name: 'Obrázkové rovnice a váhy', icon: '⚖️', levels: [0, 1, 2, 3],
     desc: 'Každé ovoce má svou hodnotu (nebo váhu). Z rovnic a vah zjisti, kolik je místo otazníku.',
-    gen(r, L) {
+    gen(r, L, o = {}) {
       const fr = r.sample(LO.FRUITS, 3);
       const [a, b, c] = fr;
-      const v = r.pick(L === 1 ? ['eq1', 'eq1', 'scale1'] : L === 2 ? ['eq2', 'scale2'] : ['eq3', 'scale3', 'eq2']);
+      const v = r.pick(o.a1 ? ['eq0', 'eq1', 'eq1'] : L === 1 ? ['eq1', 'eq1', 'scale1'] : L === 2 ? ['eq2', 'scale2'] : ['eq3', 'scale3', 'eq2']);
       let stim, ans, expl, prompt = 'Kolik je místo otazníku?';
-      if (v === 'eq1') {
-        const x = r.int(1, 5), y = r.int(1, 6);
-        const askDouble = r.chance(0.4);
+      if (v === 'eq0') { // 1. třída: hodnota prvního ovoce je přímo daná
+        const x = r.int(1, 9), y = r.int(1, 9);
+        ans = y;
+        stim = eqRow([a], x) + eqRow([a, b], x + y) + eqRow([b], '?');
+        expl = `${a} = ${x}. ${a} + ${b} = ${x + y}, takže ${b} = ${x + y} − ${x} = ${y}.`;
+      } else if (v === 'eq1') {
+        const x = r.int(1, o.a1 ? 4 : 5), y = r.int(1, o.a1 ? 5 : 6);
+        const askDouble = !o.a1 && r.chance(0.4);
         ans = askDouble ? 2 * y : y;
         stim = eqRow([a, a], 2 * x) + eqRow([a, b], x + y) + eqRow(askDouble ? [b, b] : [b], '?');
         expl = `${a} + ${a} = ${2 * x}, takže ${a} = ${x}. Pak ${b} = ${x + y} − ${x} = ${y}.${askDouble ? ` ${b} + ${b} = ${2 * y}.` : ''}`;
@@ -530,10 +550,10 @@
 
   // ---------------------------------------------------------------- 9. Počítání tvarů
   reg({
-    id: 'pocitani', name: 'Počítání tvarů', icon: '🔺', levels: [1, 2, 3],
+    id: 'pocitani', name: 'Počítání tvarů', icon: '🔺', levels: [0, 1, 2, 3],
     desc: 'Kolik tvarů je na obrázku? Pozor na velké tvary složené z malých!',
-    gen(r, L) {
-      const v = r.pick(L === 1 ? ['scatter', 'scatter', 'grid'] : L === 2 ? ['scatterColor', 'grid', 'fan'] : ['grid', 'fan', 'fanBar', 'scatterColor']);
+    gen(r, L, o = {}) {
+      const v = r.pick(o.a1 ? ['scatter', 'scatter', 'grid'] : L === 1 ? ['scatter', 'scatter', 'grid'] : L === 2 ? ['scatterColor', 'grid', 'fan'] : ['grid', 'fan', 'fanBar', 'scatterColor']);
       let stim, ans, expl, prompt, extra = [];
       if (v === 'scatter' || v === 'scatterColor') {
         const kinds = r.sample(['circle', 'square', 'triangle', 'star', 'diamond', 'heart'], 3);
@@ -541,8 +561,8 @@
         if (kinds.includes('square') && kinds.includes('diamond')) kinds[kinds.indexOf('diamond')] = r.pick(['circle', 'triangle', 'star', 'heart'].filter(k => !kinds.includes(k)));
         const target = kinds[0];
         const tc = r.pick(['red', 'blue', 'green']);
-        const total = r.int(11, 14);
-        ans = r.int(3, v === 'scatter' ? 7 : 6);
+        const total = o.a1 ? r.int(8, 11) : r.int(11, 14);
+        ans = r.int(3, o.a1 ? 6 : v === 'scatter' ? 7 : 6);
         const slots = r.sample(Array.from({ length: 18 }, (_, i) => i), total);
         let pic = '';
         slots.forEach((s, idx) => {
@@ -558,7 +578,7 @@
         prompt = v === 'scatter' ? `Kolik je na obrázku ${D.SHAPES[target].gen}?` : `Kolik je na obrázku ${D.colorGenPl(tc)} ${D.SHAPES[target].gen}?`;
         expl = v === 'scatter' ? `Na obrázku ${D.countPhrase(ans, D.SHAPES[target].name, D.SHAPES[target].pl, D.SHAPES[target].gen)}. Počítej postupně po řádcích a odškrtávej si je.` : `Počítáme jen ty, které mají zároveň správný tvar i správnou barvu. Správně je ${ans}.`;
       } else if (v === 'grid') {
-        const dims = L === 1 ? r.pick([[1, 2], [1, 3], [2, 2]]) : L === 2 ? r.pick([[2, 2], [2, 3], [1, 4]]) : r.pick([[3, 3], [2, 4], [3, 4]]);
+        const dims = o.a1 ? r.pick([[2, 2], [2, 2], [1, 3]]) : L === 1 ? r.pick([[1, 2], [1, 3], [2, 2]]) : L === 2 ? r.pick([[2, 2], [2, 3], [1, 4]]) : r.pick([[3, 3], [2, 4], [3, 4]]);
         const [m, n] = dims, c = 36;
         let pic = '';
         for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) pic += `<rect x="${10 + j * c}" y="${10 + i * c}" width="${c}" height="${c}" fill="#fff" stroke="#37474f" stroke-width="3"/>`;
@@ -613,7 +633,7 @@
     return `<svg class="fig cubes" style="width:${Math.round(w * 1.25)}px" viewBox="${D.f1(minx)} ${D.f1(miny)} ${D.f1(w)} ${D.f1(hh)}" xmlns="http://www.w3.org/2000/svg">${body}</svg>`;
   };
   reg({
-    id: 'kostky', name: 'Stavby z kostek', icon: '🧊', levels: [1, 2, 3],
+    id: 'kostky', name: 'Stavby z kostek', icon: '🧊', levels: [0, 1, 2, 3],
     desc: 'Z kolika kostek je stavba postavená? Kostky nevisí ve vzduchu – pod každou horní kostkou jsou další.',
     gen(r, L) {
       const wantMissing = L === 3 && r.chance(0.4);
@@ -625,6 +645,7 @@
           const lim = Math.min(i > 0 ? h[i - 1][j] : mh, j > 0 ? h[i][j - 1] : mh);
           h[i][j] = i === 0 && j === 0 ? r.int(Math.min(2, mh), mh) : r.int(L === 3 && !wantMissing ? Math.ceil(lim / 2) : 0, lim);
         }
+        if (r.chance(0.5)) h = h.map(row => row.slice().reverse()); // zrcadlově – víc různých staveb
         sum = h.flat().reduce((a, b) => a + b, 0);
         const lo = L === 1 ? 3 : L === 2 ? 6 : wantMissing ? 7 : 13;
         if (sum >= lo && h.flat().some(x => x > 1) && h.flat().filter(x => x > 0).length >= 3) break;
@@ -728,13 +749,14 @@
   };
   const sortedLetters = w => [...w].sort().join('');
   reg({
-    id: 'slova', name: 'Skryté slovo', icon: '🔤', levels: [1, 2, 3],
+    id: 'slova', name: 'Skryté slovo', icon: '🔤', levels: [0, 1, 2, 3],
     desc: 'Písmena jsou přeházená. Slož z nich slovo a urči, co to je (zvíře, barva, město…). (Typ z ukázky kategorie A2.)',
-    gen(r, L) {
+    gen(r, L, o = {}) {
       const all = [];
       Object.entries(LO.CATS).forEach(([cat, ws]) => ws.forEach(w => all.push({ w, cat })));
       const len = w => [...w].length;
-      const pool = all.filter(x => L === 1 ? len(x.w) <= 4 : L === 2 ? len(x.w) === 5 : len(x.w) >= 6 && len(x.w) <= 8);
+      const short = all.filter(x => len(x.w) <= 3);
+      const pool = o.a1 && short.length >= 8 ? short : all.filter(x => L === 1 ? len(x.w) <= 4 : L === 2 ? len(x.w) === 5 : len(x.w) >= 6 && len(x.w) <= 8);
       let item;
       for (let t = 0; t < 50; t++) {
         item = r.pick(pool);
@@ -784,7 +806,7 @@
     { more: 'těžší', less: 'lehčí', most: 'nejtěžší', least: 'nejlehčí', fromMost: 'od nejtěžšího' },
   ];
   reg({
-    id: 'poradi', name: 'Kdo je nejvyšší?', icon: '👧', levels: [1, 2, 3],
+    id: 'poradi', name: 'Kdo je nejvyšší?', icon: '👧', levels: [0, 1, 2, 3],
     desc: 'Z vět o dětech zjisti, kdo je nejvyšší, nejstarší, nejrychlejší… Pomůže ti, když si děti seřadíš.',
     gen(r, L) {
       const k = L === 1 ? 3 : L === 2 ? 4 : 5;
@@ -808,7 +830,7 @@
       return LO.finalize(r, {
         prompt: q, stimulus: `<div class="story">${sts.map(s => `<p>${s}</p>`).join('')}</div>`, optKind: 'text',
         correct: opts[ansIdx], distractors: [...opts.slice(0, k).filter((_, i) => i !== ansIdx), ...opts.slice(k)],
-        explanation: `Seřaď děti ${at.fromMost}: ${ppl.join(', ')}. Odpověď je ${ppl[ansIdx]}.`,
+        explanation: `Seřaď děti ${at.fromMost}: ${ppl.join(', ')}.${ansIdx >= k - 2 && qk !== 'most' && qk !== 'second' && qk !== 'third' ? ` ${at.least[0].toUpperCase() + at.least.slice(1)} je na konci.` : ''} Odpověď je ${ppl[ansIdx]}.`,
       });
     },
   });
@@ -816,12 +838,12 @@
   // ---------------------------------------------------------------- 15. Hodiny
   const stepWords = { 15: 'čtvrt hodiny', 30: 'půl hodiny', 45: 'tři čtvrtě hodiny', 60: 'hodinu', 75: 'hodinu a čtvrt', 90: 'hodinu a půl', 120: 'dvě hodiny', 150: 'dvě a půl hodiny', 180: 'tři hodiny' };
   reg({
-    id: 'hodiny', name: 'Hodiny', icon: '🕒', levels: [1, 2, 3],
+    id: 'hodiny', name: 'Hodiny', icon: '🕒', levels: [0, 1, 2, 3],
     desc: 'Hodiny se posouvají pořád o stejný čas. Co ukážou příště?',
-    gen(r, L) {
-      const step = L === 1 ? r.pick([60, 60, 120]) : L === 2 ? r.pick([30, 90, 150]) : r.pick([15, 45, 75, 90]);
+    gen(r, L, o = {}) {
+      const step = o.a1 ? r.pick([60, 60, -60, 120]) : L === 1 ? r.pick([60, 60, 120]) : L === 2 ? r.pick([30, 90, 150]) : r.pick([15, 45, 75, 90]);
       const start = L === 1 ? r.int(1, 12) * 60 : L === 2 ? r.int(0, 23) * 30 : r.int(0, 47) * 15;
-      const t = i => (start + i * step) % 720;
+      const t = i => (((start + i * step) % 720) + 720) % 720;
       const frames = Array.from({ length: 4 }, (_, i) => D.cell(D.clock(t(i))));
       const ans = t(4);
       const mk = (m, swap) => ({ key: (swap ? 's' : 't') + ((m % 720) + 720) % 720, html: D.plain(D.clock(((m % 720) + 720) % 720, { swap })) });
@@ -832,7 +854,7 @@
       return LO.finalize(r, {
         prompt: 'Které hodiny budou následovat?', stimulus: `<div class="row">${frames.join('')}${D.qcell()}</div>`,
         correct: mk(ans), distractors: ds,
-        explanation: `Hodiny jdou pokaždé o ${stepWords[step]} dopředu: ${[0, 1, 2, 3].map(i => D.timeText(t(i))).join(' → ')} → ${D.timeText(ans)}. (Malá ručička ukazuje hodiny, velká modrá minuty.)`,
+        explanation: `Hodiny jdou pokaždé o ${stepWords[Math.abs(step)]} ${step < 0 ? 'dozadu' : 'dopředu'}: ${[0, 1, 2, 3].map(i => D.timeText(t(i))).join(' → ')} → ${D.timeText(ans)}. (Malá ručička ukazuje hodiny, velká modrá minuty.)`,
       });
     },
   });
@@ -845,7 +867,7 @@
     let err;
     for (let i = 0; i < 25; i++) {
       const s = (seed + i * 7919) >>> 0;
-      try { const t = type.gen(new LO.Rng(s), L); return Object.assign(t, { type: typeId, level: L, seed: s }); } catch (e) { err = e; }
+      try { const t = type.gen(new LO.Rng(s), L === 0 ? 1 : L, { a1: L === 0 }); return Object.assign(t, { type: typeId, level: L, seed: s }); } catch (e) { err = e; }
     }
     throw err;
   };

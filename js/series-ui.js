@@ -4,7 +4,7 @@
   const app = LO.app, SR = LO.series, V = app.V, A = app.A, esc = app.esc;
   const $app = document.getElementById('app');
   const isObj = x => x && typeof x === 'object' && !Array.isArray(x);
-  const GRADES = { 2: { name: '2. třída', sub: 'čísla do 100' }, 3: { name: '3. třída', sub: 'čísla do 1000' } };
+  const GRADES = { 1: { name: '1. třída', sub: 'čísla do 20, po pětkách do 50, po desítkách do 100' }, 2: { name: '2. třída', sub: 'čísla do 100' }, 3: { name: '3. třída', sub: 'čísla do 1000' } };
   // dotykové zařízení (telefon, tablet): vlastní klávesnice aplikace místo systémové
   const TOUCH = (() => { try { return matchMedia('(pointer: coarse)').matches; } catch (e) { return false; } })();
 
@@ -15,7 +15,7 @@
     if (!isObj(st.series)) st.series = {};
     if (!isObj(st.series.byRule)) st.series.byRule = {};
     Object.keys(st.series.byRule).forEach(k => {
-      const v = st.series.byRule[k], m = /^g([23]):(.+)$/.exec(k);
+      const v = st.series.byRule[k], m = /^g([123]):(.+)$/.exec(k);
       if (!m || !isObj(v) || !Number.isFinite(v.ok) || !Number.isFinite(v.total) || !SR.RULES.some(r => r.id === m[2])) delete st.series.byRule[k];
     });
     if (!Array.isArray(st.series.runs)) st.series.runs = [];
@@ -26,7 +26,7 @@
     const p = app.store().prefs;
     if (!isObj(p.series)) p.series = {};
     const s = p.series;
-    if (![2, 3].includes(s.grade)) s.grade = 2;
+    if (![1, 2, 3].includes(s.grade)) s.grade = 2;
     if (!Array.isArray(s.topics)) s.topics = Object.keys(SR.TOPICS);
     s.topics = s.topics.filter(t => SR.TOPICS[t]);
     if (!Array.isArray(s.variants)) s.variants = ['next', 'missing', 'wrong'];
@@ -48,9 +48,9 @@
         <h1>🔢 Řady</h1>
         <p>Tady si procvičíš číselné řady jako ve škole i v olympiádě: násobilku, sčítání a odčítání, sudá a lichá čísla, dvojnásobky… Po každé řadě uvidíš, jak se čísla mění (třeba <b>+5, +5, +5</b>).</p>
         <h3>Do které třídy chodíš?</h3>
-        <div class="levels two">${[2, 3].map(g => `<button class="lvl ${p.grade === g ? 'on' : ''}" data-act="sGrade" data-g="${g}"><b>${GRADES[g].name}</b><small>${GRADES[g].sub}</small></button>`).join('')}</div>
+        <div class="levels">${[1, 2, 3].map(g => `<button class="lvl ${p.grade === g ? 'on' : ''}" data-act="sGrade" data-g="${g}"><b>${GRADES[g].name}</b><small>${GRADES[g].sub}</small></button>`).join('')}</div>
         <h3>Co chceš procvičovat? <button class="link" data-act="sTopicsAll">vybrat vše</button> · <button class="link" data-act="sTopicsNone">zrušit výběr</button></h3>
-        <div class="typechips">${Object.entries(SR.TOPICS).map(([id, t]) => chip('sTopic', id, p.topics.includes(id), `${t.icon} ${t.name}`)).join('')}</div>
+        <div class="typechips">${Object.entries(SR.TOPICS).filter(([id]) => SR.RULES.some(x => x.topic === id && x.grades.includes(p.grade))).map(([id, t]) => chip('sTopic', id, p.topics.includes(id), `${t.icon} ${t.name}`)).join('')}</div>
         <h3>Druhy úloh</h3>
         <div class="typechips">${Object.entries(SR.VARIANTS).map(([id, v]) => chip('sVariant', id, p.variants.includes(id), v.name + (v.typeOnly && p.mode !== 'type' ? ' <small>(jen když píšeš čísla)</small>' : ''))).join('')}</div>
         <h3>Jak chceš odpovídat?</h3>
@@ -81,7 +81,9 @@
   function nextTask() {
     const S = app.getS();
     S.i++;
-    S.task = SR.make(S.cfg, LO.newSeed());
+    if (!S.seenSeq) S.seenSeq = new Set();
+    for (let k = 0; k < 20; k++) { S.task = SR.make(S.cfg, LO.newSeed()); if (!S.seenSeq.has(S.task.seq.join())) break; } // stejná řada v sérii jen výjimečně
+    S.seenSeq.add(S.task.seq.join());
     S.tried = new Set(); S.done = false; S.counted = false; S.fb = ''; S.vals = {}; S.bad = new Set(); S.given = '';
     S.active = S.task.hidden ? S.task.hidden[0] : null;
     app.armDelay();
@@ -333,7 +335,7 @@
     origStats();
     const b = sst().byRule;
     const rows = [];
-    for (const g of [2, 3]) for (const r of SR.RULES) if (r.grades.includes(g)) { const s = b[ruleKey(g, r.id)]; if (s && s.total) rows.push({ g, r, s }); }
+    for (const g of [1, 2, 3]) for (const r of SR.RULES) if (r.grades.includes(g)) { const s = b[ruleKey(g, r.id)]; if (s && s.total) rows.push({ g, r, s }); }
     const weak = rows.filter(x => x.s.total >= 3 && x.s.ok < x.s.total).sort((a, c) => a.s.ok / a.s.total - c.s.ok / c.s.total).slice(0, 3);
     const runs = sst().runs.slice(-10).reverse();
     const sec = document.createElement('section');
